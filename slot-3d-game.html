@@ -1761,18 +1761,83 @@
                     moonMesh.add(haloSprite);
                     scene.userData.moonMesh = moonMesh;
 
+                    // Sol 3D brillante con corona atmosférica para el modo Día
+                    const sunCanvas = document.createElement('canvas');
+                    sunCanvas.width = 256; sunCanvas.height = 256;
+                    const sCtx = sunCanvas.getContext('2d');
+                    const sGrad = sCtx.createRadialGradient(128, 128, 12, 128, 128, 128);
+                    sGrad.addColorStop(0.0, 'rgba(255, 255, 255, 1.0)');
+                    sGrad.addColorStop(0.18, 'rgba(254, 240, 138, 0.95)');
+                    sGrad.addColorStop(0.45, 'rgba(251, 146, 60, 0.42)');
+                    sGrad.addColorStop(1.0, 'rgba(249, 115, 22, 0.0)');
+                    sCtx.fillStyle = sGrad;
+                    sCtx.fillRect(0, 0, 256, 256);
+
+                    const sunSprite = new THREE.Sprite(new THREE.SpriteMaterial({
+                        map: new THREE.CanvasTexture(sunCanvas),
+                        transparent: true,
+                        blending: THREE.AdditiveBlending,
+                        depthWrite: false,
+                        fog: false
+                    }));
+                    sunSprite.scale.set(820, 820, 1);
+                    sunSprite.position.set(850, 420, -1100);
+                    celestialGroup.add(sunSprite);
+                    scene.userData.sunSprite = sunSprite;
+
+                    // Haces de Luz Volumétrica (God Rays) filtrándose entre los rascacielos
+                    const volRayCanvas = document.createElement('canvas');
+                    volRayCanvas.width = 256; volRayCanvas.height = 512;
+                    const vrCtx = volRayCanvas.getContext('2d');
+                    const vrGradV = vrCtx.createLinearGradient(0, 0, 0, 512);
+                    vrGradV.addColorStop(0.0, 'rgba(255, 255, 255, 0.0)');
+                    vrGradV.addColorStop(0.25, 'rgba(255, 255, 255, 0.24)');
+                    vrGradV.addColorStop(0.85, 'rgba(255, 255, 255, 0.06)');
+                    vrGradV.addColorStop(1.0, 'rgba(255, 255, 255, 0.0)');
+                    vrCtx.fillStyle = vrGradV;
+                    vrCtx.fillRect(0, 0, 256, 512);
+                    const vrGradH = vrCtx.createRadialGradient(128, 256, 10, 128, 256, 128);
+                    vrGradH.addColorStop(0.0, 'rgba(255, 255, 255, 1.0)');
+                    vrGradH.addColorStop(1.0, 'rgba(255, 255, 255, 0.0)');
+                    vrCtx.globalCompositeOperation = 'destination-in';
+                    vrCtx.fillStyle = vrGradH;
+                    vrCtx.fillRect(0, 0, 256, 512);
+
+                    const volRayMat = new THREE.MeshBasicMaterial({
+                        map: new THREE.CanvasTexture(volRayCanvas),
+                        color: isNightModeRef.current ? 0x38bdf8 : 0xffedd5,
+                        transparent: true,
+                        opacity: isNightModeRef.current ? 0.14 : 0.24,
+                        blending: THREE.AdditiveBlending,
+                        depthWrite: false,
+                        side: THREE.DoubleSide
+                    });
+                    const volRaysGroup = new THREE.Group();
+                    const rayGeo = new THREE.PlaneGeometry(140, 480);
+                    for (let ri = 0; ri < 14; ri++) {
+                        const rayMesh = new THREE.Mesh(rayGeo, volRayMat);
+                        const rx = ((ri % 5) - 2) * 180 + (Math.sin(ri * 3.1) * 45);
+                        const rz = (Math.floor(ri / 5) - 1) * 190 + (Math.cos(ri * 2.7) * 45);
+                        rayMesh.position.set(rx, 175, rz);
+                        rayMesh.rotation.set(0.28, (ri * 0.65), -0.38);
+                        volRaysGroup.add(rayMesh);
+                    }
+                    scene.add(volRaysGroup);
+                    scene.userData.volRayMat = volRayMat;
+
                     const updateSky = (night) => {
                         const skyCtx = skyCanvas.getContext('2d');
                         const skyGrad = skyCtx.createLinearGradient(0, 0, 0, 1024);
                         
                         if (night) {
-                            skyGrad.addColorStop(0.0, '#01040d');  
-                            skyGrad.addColorStop(0.22, '#060d24');  
-                            skyGrad.addColorStop(0.42, '#0f172a');  
-                            skyGrad.addColorStop(0.52, '#090d1a');
-                            skyGrad.addColorStop(1.0, '#01040d');
+                            // Cielo nocturno negro profundo y oscuro real
+                            skyGrad.addColorStop(0.0, '#000002');  
+                            skyGrad.addColorStop(0.32, '#000105');  
+                            skyGrad.addColorStop(0.48, '#01030a');  
+                            skyGrad.addColorStop(0.58, '#000104');
+                            skyGrad.addColorStop(1.0, '#000001');
                         } else {
-                            // Día equilibrado estilo Gran Turismo (sin quemar blancos)
+                            // Día soleado con horizonte cálido realista
                             skyGrad.addColorStop(0.0, '#0c2d57');
                             skyGrad.addColorStop(0.22, '#1d5b8c');
                             skyGrad.addColorStop(0.40, '#6096ba');
@@ -1785,41 +1850,48 @@
                         skyCtx.fillRect(0, 0, 1024, 1024);
                         
                         if (night) {
-                            // Cielo estrellado nítido con constelaciones brillantes
-                            for(let i=0; i<1200; i++) {
+                            // Cielo estrellado nítido sobre fondo negro profundo
+                            for(let i=0; i<1600; i++) {
                                 const sy = Math.random() * 520;
-                                const size = Math.random() < 0.12 ? 2.4 : 1.3;
-                                skyCtx.fillStyle = `rgba(255,255,255,${Math.random() * 0.85 + 0.15})`;
+                                const size = Math.random() < 0.14 ? 2.5 : 1.3;
+                                skyCtx.fillStyle = `rgba(255,255,255,${Math.random() * 0.9 + 0.1})`;
                                 skyCtx.fillRect(Math.random() * 1024, sy, size, size);
                             }
-                            // Luna en el domo equirectangular + Luna 3D activa
-                            const moonX = 760, moonY = 310, moonR = 28;
-                            const mGlow = skyCtx.createRadialGradient(moonX, moonY, moonR * 0.5, moonX, moonY, moonR * 4.5);
-                            mGlow.addColorStop(0, 'rgba(224, 242, 254, 0.9)');
-                            mGlow.addColorStop(0.4, 'rgba(125, 211, 252, 0.25)');
+                            const moonX = 760, moonY = 300, moonR = 32;
+                            const mGlow = skyCtx.createRadialGradient(moonX, moonY, moonR * 0.5, moonX, moonY, moonR * 5.0);
+                            mGlow.addColorStop(0, 'rgba(224, 242, 254, 0.95)');
+                            mGlow.addColorStop(0.35, 'rgba(125, 211, 252, 0.28)');
                             mGlow.addColorStop(1, 'rgba(0,0,0,0)');
                             skyCtx.fillStyle = mGlow;
-                            skyCtx.beginPath(); skyCtx.arc(moonX, moonY, moonR * 4.5, 0, Math.PI * 2); skyCtx.fill();
+                            skyCtx.beginPath(); skyCtx.arc(moonX, moonY, moonR * 5.0, 0, Math.PI * 2); skyCtx.fill();
 
                             skyCtx.beginPath(); skyCtx.arc(moonX, moonY, moonR, 0, Math.PI * 2);
                             skyCtx.fillStyle = '#f8fafc';
                             skyCtx.fill();
                         } else {
-                            // Sol cálido suave de tarde
-                            const sunX = 512, sunY = 410, sunR = 32;
-                            const sGlow = skyCtx.createRadialGradient(sunX, sunY, sunR * 0.4, sunX, sunY, sunR * 5);
-                            sGlow.addColorStop(0, 'rgba(254, 243, 199, 0.85)');
-                            sGlow.addColorStop(0.35, 'rgba(251, 146, 60, 0.3)');
-                            sGlow.addColorStop(1, 'rgba(0,0,0,0)');
+                            // Sol radiante de día en el horizonte
+                            const sunX = 512, sunY = 385, sunR = 38;
+                            const sGlow = skyCtx.createRadialGradient(sunX, sunY, sunR * 0.3, sunX, sunY, sunR * 6.0);
+                            sGlow.addColorStop(0, 'rgba(255, 255, 255, 1.0)');
+                            sGlow.addColorStop(0.25, 'rgba(254, 240, 138, 0.85)');
+                            sGlow.addColorStop(0.55, 'rgba(251, 146, 60, 0.32)');
+                            sGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
                             skyCtx.fillStyle = sGlow;
-                            skyCtx.beginPath(); skyCtx.arc(sunX, sunY, sunR * 5, 0, Math.PI * 2); skyCtx.fill();
+                            skyCtx.beginPath(); skyCtx.arc(sunX, sunY, sunR * 6.0, 0, Math.PI * 2); skyCtx.fill();
                         }
                         
                         if (scene.userData.moonMesh) {
                             scene.userData.moonMesh.visible = night;
                         }
+                        if (scene.userData.sunSprite) {
+                            scene.userData.sunSprite.visible = !night;
+                        }
+                        if (scene.userData.volRayMat) {
+                            scene.userData.volRayMat.color.setHex(night ? 0x38bdf8 : 0xffedd5);
+                            scene.userData.volRayMat.opacity = night ? 0.14 : 0.24;
+                        }
                         skyTex.needsUpdate = true;
-                        scene.fog.color.setHex(night ? 0x050914 : 0x64748b);
+                        scene.fog.color.setHex(night ? 0x000003 : 0x64748b);
                         scene.fog.density = night ? 0.0014 : 0.00065;
                     };
                     scene.userData.updateSky = updateSky;
@@ -1831,11 +1903,11 @@
                     camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.5, 10000); 
                     renderer = new THREE.WebGLRenderer({ antialias: qSettings.aa, powerPreference: "high-performance", precision: "mediump" }); 
                     renderer.setPixelRatio(Math.min(qSettings.pr, 1.25)); renderer.setSize(window.innerWidth, window.innerHeight); 
-                    renderer.shadowMap.enabled = qSettings.shadow; renderer.shadowMap.type = THREE.PCFBasicShadowMap;
+                    renderer.shadowMap.enabled = qSettings.shadow; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
                     renderer.outputEncoding = THREE.sRGBEncoding;
                     // ACESFilmicToneMapping estilo PS4 / Gran Turismo Sport
                     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-                    renderer.toneMappingExposure = isNightModeRef.current ? 1.22 : 0.86;
+                    renderer.toneMappingExposure = isNightModeRef.current ? 1.12 : 0.88;
                     renderer.localClippingEnabled = false; 
                     rendererRef.current = renderer;
                     while(containerRef.current.firstChild) containerRef.current.removeChild(containerRef.current.firstChild); containerRef.current.appendChild(renderer.domElement);
@@ -1848,19 +1920,19 @@
                     composer.addPass(bloomPass);
                     scene.userData.bloomPass = bloomPass;
 
-                    // Iluminación diurna equilibrada (sin exceso de brillo) y noche profunda para que destaquen los faros
-                    const ambLight = new THREE.AmbientLight(0xffe4c4, isNightModeRef.current ? 0.12 : 0.38);
+                    // Iluminación diurna con sombras volumétricas largas y noche oscura con luz de luna
+                    const ambLight = new THREE.AmbientLight(0xffe4c4, isNightModeRef.current ? 0.02 : 0.36);
                     scene.add(ambLight); 
                     scene.userData.ambientLight = ambLight;
 
-                    const hemiLight = new THREE.HemisphereLight(0x93c5fd, 0x1e293b, isNightModeRef.current ? 0.15 : 0.35);
+                    const hemiLight = new THREE.HemisphereLight(0x93c5fd, 0x1e293b, isNightModeRef.current ? 0.04 : 0.34);
                     scene.add(hemiLight);
                     scene.userData.hemiLight = hemiLight;
 
-                    const dl = new THREE.DirectionalLight(0xfff1d6, isNightModeRef.current ? 0.22 : 0.82);
-                    dl.position.set(220, 260, -220);
-                    dl.castShadow = qSettings.shadow; dl.shadow.mapSize.width = 1024; dl.shadow.mapSize.height = 1024;
-                    dl.shadow.camera.near = 10; dl.shadow.camera.far = 1200; dl.shadow.camera.left = -350; dl.shadow.camera.right = 350; dl.shadow.camera.top = 350; dl.shadow.camera.bottom = -350; dl.shadow.bias = -0.001; scene.add(dl);
+                    const dl = new THREE.DirectionalLight(isNightModeRef.current ? 0x93c5fd : 0xfff1d6, isNightModeRef.current ? 0.25 : 0.95);
+                    dl.position.set(260, 230, -280);
+                    dl.castShadow = qSettings.shadow; dl.shadow.mapSize.width = 2048; dl.shadow.mapSize.height = 2048;
+                    dl.shadow.camera.near = 10; dl.shadow.camera.far = 1400; dl.shadow.camera.left = -450; dl.shadow.camera.right = 450; dl.shadow.camera.top = 450; dl.shadow.camera.bottom = -450; dl.shadow.bias = -0.0008; scene.add(dl);
                     dirLightRef.current = dl;
                     
                     const trackGroup = new THREE.Group(); trackGroupRef.current = trackGroup;
@@ -2602,8 +2674,9 @@
                         if (currentSegment.length > 1) createSingleGuardrailMesh(currentSegment);
                     };
 
-                    createGuardrailMeshes(guardrailPoints.inner);
-                    createGuardrailMeshes(guardrailPoints.outer);
+                    // Vallas laterales del circuito desactivadas a petición del usuario
+                    // createGuardrailMeshes(guardrailPoints.inner);
+                    // createGuardrailMeshes(guardrailPoints.outer);
 
                     const MAX_KERB_HEIGHT = 0.5;
                     for (let i = 0; i < borders.inner.length; i++) { if (borders.inner[i] && borders.inner[i].y > MAX_KERB_HEIGHT) borders.inner[i] = null; }
@@ -2890,6 +2963,713 @@
                         scene.userData.trackRadius = trackRadius;
                         scene.userData.hasMassiveForest = false;
 
+                        // --- CIUDAD FUTURISTA INTEGRADA DENTRO Y ALREDEDOR DEL CIRCUITO ---
+                        const cityGroup = new THREE.Group();
+                        scene.add(cityGroup);
+                        scene.userData.cityGroup = cityGroup;
+
+                        const isFarFromTrack = (x, z, minClearance) => {
+                            const minSq = minClearance * minClearance;
+                            for (let i = 0; i < pathPoints.length; i += 3) {
+                                const p = pathPoints[i];
+                                if (!p) continue;
+                                const dx = x - p.x;
+                                const dz = z - p.z;
+                                if (dx * dx + dz * dz < minSq) return false;
+                            }
+                            return true;
+                        };
+
+                        // 1. Aceras Urbanas con Baldosas y Bordillos Flanqueando la Pista
+                        const createSidewalkTexture = () => {
+                            const cv = document.createElement('canvas');
+                            cv.width = 256; cv.height = 256;
+                            const cx = cv.getContext('2d');
+                            cx.fillStyle = '#334155';
+                            cx.fillRect(0, 0, 256, 256);
+                            cx.strokeStyle = '#1e293b';
+                            cx.lineWidth = 3;
+                            for (let g = 0; g <= 256; g += 64) {
+                                cx.beginPath(); cx.moveTo(g, 0); cx.lineTo(g, 256); cx.stroke();
+                                cx.beginPath(); cx.moveTo(0, g); cx.lineTo(256, g); cx.stroke();
+                            }
+                            // Franja amarilla/blanca de seguridad en el borde
+                            cx.fillStyle = '#e2e8f0';
+                            cx.fillRect(0, 0, 256, 12);
+                            cx.fillRect(0, 244, 256, 12);
+                            const tex = new THREE.CanvasTexture(cv);
+                            tex.wrapS = THREE.RepeatWrapping;
+                            tex.wrapT = THREE.RepeatWrapping;
+                            return tex;
+                        };
+                        const sidewalkTex = createSidewalkTexture();
+                        const sidewalkMat = new THREE.MeshStandardMaterial({
+                            map: sidewalkTex,
+                            roughness: 0.78,
+                            metalness: 0.12
+                        });
+
+                        const unitBoxGeo = new THREE.BoxGeometry(1, 1, 1);
+                        const swMatrices = [];
+                        const swDummy = new THREE.Object3D();
+                        const swWidth = 7.5;
+                        const swDistFromCenter = (trackWidth * 0.5) + (swWidth * 0.5) + 1.6;
+
+                        for (let pi = 0; pi < pathPoints.length; pi += 2) {
+                            const pt = pathPoints[pi];
+                            const ptNext = pathPoints[(pi + 2) % pathPoints.length];
+                            if (!pt || !ptNext) continue;
+                            const segLen = pt.distanceTo(ptNext);
+                            if (segLen < 0.2) continue;
+                            const ang = Math.atan2(ptNext.z - pt.z, ptNext.x - pt.x);
+                            const perpX = Math.cos(ang + Math.PI / 2);
+                            const perpZ = Math.sin(ang + Math.PI / 2);
+
+                            [-1, 1].forEach(side => {
+                                const sx = pt.x + perpX * swDistFromCenter * side;
+                                const sz = pt.z + perpZ * swDistFromCenter * side;
+                                if (!isFarFromTrack(sx, sz, (trackWidth * 0.5) + 1.2)) return;
+                                const gy = getTerrainHeight(sx, sz, 0);
+                                if (gy > 2.5) return;
+
+                                swDummy.position.set(sx, gy - 0.30, sz);
+                                swDummy.rotation.set(0, -ang, 0);
+                                swDummy.scale.set(segLen * 1.35, 0.42, swWidth);
+                                swDummy.updateMatrix();
+                                swMatrices.push(swDummy.matrix.clone());
+                            });
+                        }
+
+                        if (swMatrices.length > 0) {
+                            const instSidewalk = new THREE.InstancedMesh(unitBoxGeo, sidewalkMat, swMatrices.length);
+                            instSidewalk.receiveShadow = true;
+                            swMatrices.forEach((m, idx) => instSidewalk.setMatrixAt(idx, m));
+                            instSidewalk.instanceMatrix.needsUpdate = true;
+                            cityGroup.add(instSidewalk);
+                        }
+
+                        // 2. Cargar modelo 3D real 'casas.glb' desde la nube en las manzanas urbanas
+                        const blockSidewalkMat = new THREE.MeshStandardMaterial({
+                            map: sidewalkTex,
+                            roughness: 0.75,
+                            metalness: 0.15
+                        });
+
+                        const blockSidewalkMatrices = [];
+                        const placedBuildings = [];
+                        const bDummy = new THREE.Object3D();
+                        const cityHalfW = (size.x * 0.5) + 280;
+                        const cityHalfD = (size.z * 0.5) + 280;
+                        const blockStep = 64;
+
+                        for (let bx = -cityHalfW; bx <= cityHalfW; bx += blockStep) {
+                            for (let bz = -cityHalfD; bz <= cityHalfD; bz += blockStep) {
+                                // Evitar bloquear la vista frontal del puente Dunlop en la salida
+                                if (Math.abs(bx) < 65 && Math.abs(bz) < 55) continue;
+
+                                const px = bx + (Math.sin(bx * 0.19 + bz) * 4.5);
+                                const pz = bz + (Math.cos(bz * 0.17 - bx) * 4.5);
+
+                                // Dejar libre el corredor de la pista y su acera perimetral para grandes edificios
+                                if (!isFarFromTrack(px, pz, 46.0)) continue;
+
+                                const groundY = getTerrainHeight(px, pz, 0);
+                                if (groundY > 4.0) continue;
+
+                                const minSep = 54.0;
+                                let overlaps = false;
+                                for (let k = 0; k < placedBuildings.length; k++) {
+                                    const ob = placedBuildings[k];
+                                    if (Math.hypot(px - ob.x, pz - ob.z) < minSep) {
+                                        overlaps = true;
+                                        break;
+                                    }
+                                }
+                                if (overlaps) continue;
+
+                                const bRot = (Math.floor(Math.abs(px + pz)) % 4) * (Math.PI / 2);
+                                const scaleMult = 0.90 + (Math.abs(Math.sin(px * 0.11 + pz * 0.07)) * 0.35);
+                                placedBuildings.push({ x: px, y: groundY, z: pz, rot: bRot, scale: scaleMult });
+
+                                // Acera perimetral amplia alrededor de cada manzana de edificios
+                                bDummy.position.set(px, groundY - 0.32, pz);
+                                bDummy.rotation.set(0, bRot, 0);
+                                bDummy.scale.set(50 * scaleMult, 0.36, 50 * scaleMult);
+                                bDummy.updateMatrix();
+                                blockSidewalkMatrices.push(bDummy.matrix.clone());
+                            }
+                        }
+
+                        if (blockSidewalkMatrices.length > 0) {
+                            const instBlockSw = new THREE.InstancedMesh(unitBoxGeo, blockSidewalkMat, blockSidewalkMatrices.length);
+                            instBlockSw.receiveShadow = true;
+                            blockSidewalkMatrices.forEach((m, idx) => instBlockSw.setMatrixAt(idx, m));
+                            instBlockSw.instanceMatrix.needsUpdate = true;
+                            cityGroup.add(instBlockSw);
+                        }
+
+                        // 2. Edificios y Rascacielos Futuristas Realistas con Iluminación Nocturna
+                        if (placedBuildings.length > 0) {
+                            const createBuildingTextures = () => {
+                                const colorCv = document.createElement('canvas');
+                                colorCv.width = 512; colorCv.height = 512;
+                                const cc = colorCv.getContext('2d');
+
+                                const emCv = document.createElement('canvas');
+                                emCv.width = 512; emCv.height = 512;
+                                const ec = emCv.getContext('2d');
+
+                                cc.fillStyle = '#0f172a';
+                                cc.fillRect(0, 0, 512, 512);
+                                ec.fillStyle = '#000000';
+                                ec.fillRect(0, 0, 512, 512);
+
+                                // Pilares verticales de acero y cristal
+                                for (let x = 0; x < 512; x += 32) {
+                                    cc.fillStyle = '#1e293b';
+                                    cc.fillRect(x, 0, 6, 512);
+                                }
+
+                                // Ventanas y plantas iluminadas
+                                const cols = 16;
+                                const rows = 24;
+                                const cellW = 512 / cols;
+                                const cellH = 512 / rows;
+
+                                for (let r = 0; r < rows; r++) {
+                                    // Forjado horizontal entre plantas
+                                    cc.fillStyle = '#090d16';
+                                    cc.fillRect(0, r * cellH, 512, 4);
+
+                                    for (let c = 0; c < cols; c++) {
+                                        const wx = c * cellW + 6;
+                                        const wy = r * cellH + 5;
+                                        const ww = cellW - 10;
+                                        const wh = cellH - 8;
+
+                                        const lit = ((r * 7 + c * 13) % 5 === 0) || ((r + c * 3) % 7 === 0);
+                                        if (lit) {
+                                            const warm = (r + c) % 3 === 0;
+                                            cc.fillStyle = warm ? '#fef08a' : '#bae6fd';
+                                            ec.fillStyle = warm ? '#fde047' : '#38bdf8';
+                                        } else {
+                                            cc.fillStyle = '#1e3a5f';
+                                            ec.fillStyle = '#000000';
+                                        }
+                                        cc.fillRect(wx, wy, ww, wh);
+                                        ec.fillRect(wx, wy, ww, wh);
+                                    }
+                                }
+
+                                // Escaparates iluminados en planta baja
+                                cc.fillStyle = '#e0f2fe';
+                                cc.fillRect(10, 470, 492, 34);
+                                ec.fillStyle = '#7dd3fc';
+                                ec.fillRect(10, 470, 492, 34);
+
+                                const mapTex = new THREE.CanvasTexture(colorCv);
+                                mapTex.wrapS = THREE.RepeatWrapping;
+                                mapTex.wrapT = THREE.RepeatWrapping;
+
+                                const emTex = new THREE.CanvasTexture(emCv);
+                                emTex.wrapS = THREE.RepeatWrapping;
+                                emTex.wrapT = THREE.RepeatWrapping;
+
+                                return { mapTex, emTex };
+                            };
+
+                            const { mapTex, emTex } = createBuildingTextures();
+                            const bMat = new THREE.MeshStandardMaterial({
+                                map: mapTex,
+                                emissive: new THREE.Color(0xffffff),
+                                emissiveMap: emTex,
+                                emissiveIntensity: isNightModeRef.current ? 1.35 : 0.08,
+                                roughness: 0.25,
+                                metalness: 0.75
+                            });
+                            scene.userData.buildingMat = bMat;
+
+                            const roofMat = new THREE.MeshStandardMaterial({
+                                color: 0x0f172a,
+                                roughness: 0.6,
+                                metalness: 0.5
+                            });
+
+                            const neonPalette = [0x00f0ff, 0x3b82f6, 0xf59e0b, 0x39ff14];
+                            const neonMats = neonPalette.map(hex => new THREE.MeshBasicMaterial({
+                                color: hex,
+                                transparent: true,
+                                opacity: isNightModeRef.current ? 0.95 : 0.35
+                            }));
+                            scene.userData.buildingNeonMats = neonMats;
+
+                            const mainTowerMats = [];
+                            const upperCrownMats = [];
+                            const spireMats = [];
+                            const neonGroupMatrices = [[], [], [], []];
+                            const bldgDummy = new THREE.Object3D();
+
+                            placedBuildings.forEach((pb, idx) => {
+                                const seed = Math.abs(Math.sin(pb.x * 0.13 + pb.z * 0.29));
+                                const bWidth = (24 + seed * 14) * pb.scale;
+                                const bDepth = (24 + ((idx * 7) % 12)) * pb.scale;
+                                const bHeight = (55 + seed * 135) * pb.scale;
+
+                                // Cuerpo principal del rascacielos
+                                bldgDummy.position.set(pb.x, pb.y - 0.15 + bHeight / 2, pb.z);
+                                bldgDummy.rotation.set(0, pb.rot, 0);
+                                bldgDummy.scale.set(bWidth, bHeight, bDepth);
+                                bldgDummy.updateMatrix();
+                                mainTowerMats.push(bldgDummy.matrix.clone());
+
+                                // Corona arquitectónica escalonada en la azotea
+                                const crownH = bHeight * 0.14;
+                                bldgDummy.position.set(pb.x, pb.y - 0.15 + bHeight + crownH / 2, pb.z);
+                                bldgDummy.scale.set(bWidth * 0.72, crownH, bDepth * 0.72);
+                                bldgDummy.updateMatrix();
+                                upperCrownMats.push(bldgDummy.matrix.clone());
+
+                                // Aguja de telecomunicaciones en torres altas
+                                if (bHeight > 110) {
+                                    const spireH = 26;
+                                    bldgDummy.position.set(pb.x, pb.y - 0.15 + bHeight + crownH + spireH / 2, pb.z);
+                                    bldgDummy.scale.set(0.65, spireH, 0.65);
+                                    bldgDummy.updateMatrix();
+                                    spireMats.push(bldgDummy.matrix.clone());
+                                }
+
+                                // Franja luminosa LED superior
+                                const neonIdx = idx % neonMats.length;
+                                bldgDummy.position.set(pb.x, pb.y - 0.15 + bHeight + 0.4, pb.z);
+                                bldgDummy.scale.set(bWidth * 1.015, 1.1, bDepth * 1.015);
+                                bldgDummy.updateMatrix();
+                                neonGroupMatrices[neonIdx].push(bldgDummy.matrix.clone());
+                            });
+
+                            const instMainTowers = new THREE.InstancedMesh(unitBoxGeo, bMat, mainTowerMats.length);
+                            instMainTowers.castShadow = true;
+                            instMainTowers.receiveShadow = true;
+                            mainTowerMats.forEach((m, i) => instMainTowers.setMatrixAt(i, m));
+                            instMainTowers.instanceMatrix.needsUpdate = true;
+                            cityGroup.add(instMainTowers);
+
+                            const instCrowns = new THREE.InstancedMesh(unitBoxGeo, bMat, upperCrownMats.length);
+                            instCrowns.castShadow = true;
+                            instCrowns.receiveShadow = true;
+                            upperCrownMats.forEach((m, i) => instCrowns.setMatrixAt(i, m));
+                            instCrowns.instanceMatrix.needsUpdate = true;
+                            cityGroup.add(instCrowns);
+
+                            if (spireMats.length > 0) {
+                                const instSpires = new THREE.InstancedMesh(unitBoxGeo, roofMat, spireMats.length);
+                                spireMats.forEach((m, i) => instSpires.setMatrixAt(i, m));
+                                instSpires.instanceMatrix.needsUpdate = true;
+                                cityGroup.add(instSpires);
+                            }
+
+                            neonGroupMatrices.forEach((mats, nIdx) => {
+                                if (mats.length > 0) {
+                                    const instNeon = new THREE.InstancedMesh(unitBoxGeo, neonMats[nIdx], mats.length);
+                                    mats.forEach((m, i) => instNeon.setMatrixAt(i, m));
+                                    instNeon.instanceMatrix.needsUpdate = true;
+                                    cityGroup.add(instNeon);
+                                }
+                            });
+
+                            if (rendererRef.current && rendererRef.current.shadowMap) {
+                                rendererRef.current.shadowMap.needsUpdate = true;
+                            }
+                        }
+
+                        // 2B. Fuentes Monumentales con Agua Cristalina, Chorros y Cascada Animada en Plazas Urbanas
+                        const fountainCoords = [];
+                        for (let fx = -cityHalfW + 32; fx <= cityHalfW - 32; fx += 64) {
+                            for (let fz = -cityHalfD + 32; fz <= cityHalfD - 32; fz += 64) {
+                                if (Math.abs(fx) < 55 && Math.abs(fz) < 45) continue;
+                                if (!isFarFromTrack(fx, fz, 28.0)) continue;
+                                const gy = getTerrainHeight(fx, fz, 0);
+                                if (gy > 3.5) continue;
+
+                                let blockedByBuilding = false;
+                                for (let k = 0; k < placedBuildings.length; k++) {
+                                    if (Math.hypot(fx - placedBuildings[k].x, fz - placedBuildings[k].z) < 38.0) {
+                                        blockedByBuilding = true;
+                                        break;
+                                    }
+                                }
+                                if (!blockedByBuilding && fountainCoords.length < 18) {
+                                    fountainCoords.push({ x: fx, y: gy, z: fz });
+                                }
+                            }
+                        }
+
+                        if (fountainCoords.length > 0) {
+                            const fCount = fountainCoords.length;
+                            const stoneBasinMat = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.55, metalness: 0.25 });
+                            const plazaMat = new THREE.MeshStandardMaterial({ map: sidewalkTex, roughness: 0.75, metalness: 0.1 });
+
+                            // Textura animada de agua con ondas concéntricas y espuma
+                            const waterCanvas = document.createElement('canvas');
+                            waterCanvas.width = 256; waterCanvas.height = 256;
+                            const wCtx = waterCanvas.getContext('2d');
+                            const wGrad = wCtx.createRadialGradient(128, 128, 6, 128, 128, 126);
+                            wGrad.addColorStop(0.0, '#ffffff');
+                            wGrad.addColorStop(0.18, '#7dd3fc');
+                            wGrad.addColorStop(0.55, '#0284c7');
+                            wGrad.addColorStop(0.88, '#0369a1');
+                            wGrad.addColorStop(1.0, '#bae6fd');
+                            wCtx.fillStyle = wGrad;
+                            wCtx.fillRect(0, 0, 256, 256);
+                            for (let ring = 22; ring < 120; ring += 18) {
+                                wCtx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
+                                wCtx.lineWidth = 2;
+                                wCtx.beginPath();
+                                wCtx.arc(128, 128, ring, 0, Math.PI * 2);
+                                wCtx.stroke();
+                            }
+                            const waterTex = new THREE.CanvasTexture(waterCanvas);
+                            waterTex.wrapS = THREE.RepeatWrapping;
+                            waterTex.wrapT = THREE.RepeatWrapping;
+
+                            const waterSurfaceMat = new THREE.MeshStandardMaterial({
+                                map: waterTex,
+                                color: 0x38bdf8,
+                                emissive: new THREE.Color(0x0284c7),
+                                emissiveIntensity: isNightModeRef.current ? 0.65 : 0.12,
+                                roughness: 0.12,
+                                metalness: 0.65,
+                                transparent: true,
+                                opacity: 0.92
+                            });
+
+                            const jetWaterMat = new THREE.MeshBasicMaterial({
+                                color: 0xe0f2fe,
+                                transparent: true,
+                                opacity: 0.85,
+                                blending: THREE.AdditiveBlending,
+                                depthWrite: false
+                            });
+
+                            const plazaInst = new THREE.InstancedMesh(new THREE.CylinderGeometry(11.5, 12.0, 0.3, 24), plazaMat, fCount);
+                            const outerRimInst = new THREE.InstancedMesh(new THREE.CylinderGeometry(8.2, 8.6, 1.3, 24), stoneBasinMat, fCount);
+                            const waterPoolInst = new THREE.InstancedMesh(new THREE.CylinderGeometry(7.6, 7.6, 0.95, 24), waterSurfaceMat, fCount);
+                            const centerPedestalInst = new THREE.InstancedMesh(new THREE.CylinderGeometry(1.1, 1.8, 3.8, 16), stoneBasinMat, fCount);
+                            const upperBowlInst = new THREE.InstancedMesh(new THREE.CylinderGeometry(3.4, 1.4, 0.9, 20), stoneBasinMat, fCount);
+                            const upperWaterInst = new THREE.InstancedMesh(new THREE.CylinderGeometry(3.1, 3.1, 0.98, 20), waterSurfaceMat, fCount);
+
+                            plazaInst.receiveShadow = true;
+                            outerRimInst.castShadow = true; outerRimInst.receiveShadow = true;
+                            centerPedestalInst.castShadow = true;
+                            upperBowlInst.castShadow = true;
+
+                            const fDummy = new THREE.Object3D();
+                            fountainCoords.forEach((fc, idx) => {
+                                fDummy.rotation.set(0, 0, 0);
+                                fDummy.scale.set(1, 1, 1);
+
+                                fDummy.position.set(fc.x, fc.y - 0.32, fc.z);
+                                fDummy.updateMatrix();
+                                plazaInst.setMatrixAt(idx, fDummy.matrix);
+
+                                fDummy.position.set(fc.x, fc.y + 0.15, fc.z);
+                                fDummy.updateMatrix();
+                                outerRimInst.setMatrixAt(idx, fDummy.matrix);
+
+                                fDummy.position.set(fc.x, fc.y + 0.25, fc.z);
+                                fDummy.updateMatrix();
+                                waterPoolInst.setMatrixAt(idx, fDummy.matrix);
+
+                                fDummy.position.set(fc.x, fc.y + 1.6, fc.z);
+                                fDummy.updateMatrix();
+                                centerPedestalInst.setMatrixAt(idx, fDummy.matrix);
+
+                                fDummy.position.set(fc.x, fc.y + 3.4, fc.z);
+                                fDummy.updateMatrix();
+                                upperBowlInst.setMatrixAt(idx, fDummy.matrix);
+
+                                fDummy.position.set(fc.x, fc.y + 3.46, fc.z);
+                                fDummy.updateMatrix();
+                                upperWaterInst.setMatrixAt(idx, fDummy.matrix);
+                            });
+
+                            [plazaInst, outerRimInst, waterPoolInst, centerPedestalInst, upperBowlInst, upperWaterInst].forEach(im => {
+                                im.instanceMatrix.needsUpdate = true;
+                                cityGroup.add(im);
+                            });
+
+                            // Textura radial suave de gota/espuma para el sistema de partículas de agua
+                            const pCanvas = document.createElement('canvas');
+                            pCanvas.width = 64; pCanvas.height = 64;
+                            const pCtx = pCanvas.getContext('2d');
+                            const pGrad = pCtx.createRadialGradient(32, 32, 2, 32, 32, 30);
+                            pGrad.addColorStop(0.0, 'rgba(255, 255, 255, 1.0)');
+                            pGrad.addColorStop(0.32, 'rgba(224, 242, 254, 0.92)');
+                            pGrad.addColorStop(0.68, 'rgba(125, 211, 252, 0.35)');
+                            pGrad.addColorStop(1.0, 'rgba(56, 189, 248, 0.0)');
+                            pCtx.fillStyle = pGrad;
+                            pCtx.fillRect(0, 0, 64, 64);
+                            const particleTex = new THREE.CanvasTexture(pCanvas);
+
+                            // Sistema de partículas físicas reales (surtidor central + 8 arcos + cascada + salpicaduras)
+                            const particlesPerFountain = 240;
+                            const totalParticles = fCount * particlesPerFountain;
+                            const pPositions = new Float32Array(totalParticles * 3);
+                            const pColors = new Float32Array(totalParticles * 3);
+                            const pVelocities = new Float32Array(totalParticles * 3);
+                            const pAges = new Float32Array(totalParticles);
+                            const pMaxAges = new Float32Array(totalParticles);
+                            const pTypes = new Uint8Array(totalParticles); // 0: surtidor central, 1: 8 arcos radiales, 2: cascada superior, 3: espuma/salpicadura
+                            const pFountainIdx = new Uint16Array(totalParticles);
+                            const pNozzleIdx = new Uint8Array(totalParticles);
+
+                            const resetWaterParticle = (idx, initialRandomAge = false) => {
+                                const fi = pFountainIdx[idx];
+                                const fc = fountainCoords[fi];
+                                const type = pTypes[idx];
+                                const i3 = idx * 3;
+
+                                if (type === 0) {
+                                    // Surtidor central vertical con caída parabólica natural
+                                    const ang = Math.random() * Math.PI * 2;
+                                    const spread = 0.4 + Math.random() * 1.45;
+                                    pPositions[i3] = fc.x + Math.cos(ang) * 0.25;
+                                    pPositions[i3 + 1] = fc.y + 3.95;
+                                    pPositions[i3 + 2] = fc.z + Math.sin(ang) * 0.25;
+                                    pVelocities[i3] = Math.cos(ang) * spread;
+                                    pVelocities[i3 + 1] = 10.2 + Math.random() * 3.8;
+                                    pVelocities[i3 + 2] = Math.sin(ang) * spread;
+                                    pMaxAges[idx] = 1.25 + Math.random() * 0.45;
+                                } else if (type === 1) {
+                                    // 8 chorros parabólicos desde el anillo exterior hacia el plato central
+                                    const nozzle = pNozzleIdx[idx];
+                                    const ang = (nozzle / 8) * Math.PI * 2;
+                                    const rStart = 5.65;
+                                    const jitter = (Math.random() - 0.5) * 0.14;
+                                    pPositions[i3] = fc.x + Math.cos(ang) * rStart;
+                                    pPositions[i3 + 1] = fc.y + 0.92;
+                                    pPositions[i3 + 2] = fc.z + Math.sin(ang) * rStart;
+                                    const inSpeed = 4.1 + Math.random() * 1.1;
+                                    pVelocities[i3] = -Math.cos(ang + jitter) * inSpeed;
+                                    pVelocities[i3 + 1] = 9.2 + Math.random() * 2.2;
+                                    pVelocities[i3 + 2] = -Math.sin(ang + jitter) * inSpeed;
+                                    pMaxAges[idx] = 1.05 + Math.random() * 0.30;
+                                } else if (type === 2) {
+                                    // Cortina de cascada rebosando del borde del plato superior
+                                    const ang = Math.random() * Math.PI * 2;
+                                    const rRim = 3.15 + (Math.random() - 0.5) * 0.22;
+                                    pPositions[i3] = fc.x + Math.cos(ang) * rRim;
+                                    pPositions[i3 + 1] = fc.y + 3.72;
+                                    pPositions[i3 + 2] = fc.z + Math.sin(ang) * rRim;
+                                    const outSpeed = 0.95 + Math.random() * 0.85;
+                                    pVelocities[i3] = Math.cos(ang) * outSpeed;
+                                    pVelocities[i3 + 1] = 0.35 + Math.random() * 0.6;
+                                    pVelocities[i3 + 2] = Math.sin(ang) * outSpeed;
+                                    pMaxAges[idx] = 0.65 + Math.random() * 0.25;
+                                } else {
+                                    // Salpicaduras y micro-bruma en la superficie del agua
+                                    const ang = Math.random() * Math.PI * 2;
+                                    const rad = 1.6 + Math.random() * 4.5;
+                                    pPositions[i3] = fc.x + Math.cos(ang) * rad;
+                                    pPositions[i3 + 1] = fc.y + 0.82;
+                                    pPositions[i3 + 2] = fc.z + Math.sin(ang) * rad;
+                                    pVelocities[i3] = Math.cos(ang) * (0.4 + Math.random() * 0.9);
+                                    pVelocities[i3 + 1] = 2.0 + Math.random() * 2.4;
+                                    pVelocities[i3 + 2] = Math.sin(ang) * (0.4 + Math.random() * 0.9);
+                                    pMaxAges[idx] = 0.42 + Math.random() * 0.28;
+                                }
+
+                                pAges[idx] = initialRandomAge ? (Math.random() * pMaxAges[idx]) : 0;
+                                if (initialRandomAge) {
+                                    const tSim = pAges[idx];
+                                    const gravity = 17.5;
+                                    pPositions[i3] += pVelocities[i3] * tSim;
+                                    pPositions[i3 + 1] += pVelocities[i3 + 1] * tSim - 0.5 * gravity * tSim * tSim;
+                                    pPositions[i3 + 2] += pVelocities[i3 + 2] * tSim;
+                                    pVelocities[i3 + 1] -= gravity * tSim;
+                                    if (pPositions[i3 + 1] < fc.y + 0.72) {
+                                        pPositions[i3 + 1] = fc.y + 0.72;
+                                    }
+                                }
+                            };
+
+                            for (let fi = 0; fi < fCount; fi++) {
+                                for (let pi = 0; pi < particlesPerFountain; pi++) {
+                                    const idx = fi * particlesPerFountain + pi;
+                                    pFountainIdx[idx] = fi;
+                                    if (pi < 72) {
+                                        pTypes[idx] = 0;
+                                    } else if (pi < 168) {
+                                        pTypes[idx] = 1;
+                                        pNozzleIdx[idx] = (pi - 72) % 8;
+                                    } else if (pi < 212) {
+                                        pTypes[idx] = 2;
+                                    } else {
+                                        pTypes[idx] = 3;
+                                    }
+                                    resetWaterParticle(idx, true);
+                                }
+                            }
+
+                            const waterParticleGeo = new THREE.BufferGeometry();
+                            waterParticleGeo.setAttribute('position', new THREE.BufferAttribute(pPositions, 3));
+                            waterParticleGeo.setAttribute('color', new THREE.BufferAttribute(pColors, 3));
+
+                            const waterParticleMat = new THREE.PointsMaterial({
+                                map: particleTex,
+                                size: 1.05,
+                                sizeAttenuation: true,
+                                vertexColors: true,
+                                transparent: true,
+                                opacity: isNightModeRef.current ? 0.92 : 0.85,
+                                blending: THREE.AdditiveBlending,
+                                depthWrite: false
+                            });
+
+                            const waterParticlePoints = new THREE.Points(waterParticleGeo, waterParticleMat);
+                            waterParticlePoints.frustumCulled = false;
+                            cityGroup.add(waterParticlePoints);
+
+                            scene.userData.fountains = {
+                                coords: fountainCoords,
+                                waterTex,
+                                waterSurfaceMat,
+                                particleGeo: waterParticleGeo,
+                                particleMat: waterParticleMat,
+                                totalParticles,
+                                pPositions,
+                                pColors,
+                                pVelocities,
+                                pAges,
+                                pMaxAges,
+                                pTypes,
+                                pFountainIdx,
+                                resetWaterParticle
+                            };
+                        }
+
+                        // 3. Farolas Inteligentes Alineadas en las Aceras del Circuito
+                        const poleMatrices = [];
+                        const armMatrices = [];
+                        const bulbMatrices = [];
+                        const lampHaloMatrices = [];
+                        const placedLamps = [];
+                        const lampDummy = new THREE.Object3D();
+                        const lampDistFromCenter = (trackWidth * 0.5) + swWidth - 0.8;
+                        const poleHeight = 14.0;
+                        const lampInterval = 78.0; // Separación realista a lo largo de la pista (~5.5 coches)
+                        const minLampSepSq = 56.0 * 56.0; // Distancia mínima entre cualquier par de farolas (evita aglomeraciones en curvas)
+                        let distSinceLastLamp = lampInterval * 0.5;
+
+                        for (let pi = 0; pi < pathPoints.length; pi++) {
+                            const pt = pathPoints[pi];
+                            const ptNext = pathPoints[(pi + 1) % pathPoints.length];
+                            if (!pt || !ptNext) continue;
+
+                            if (pi > 0 && pathPoints[pi - 1]) {
+                                distSinceLastLamp += pt.distanceTo(pathPoints[pi - 1]);
+                            }
+                            if (distSinceLastLamp < lampInterval) continue;
+
+                            const ang = Math.atan2(ptNext.z - pt.z, ptNext.x - pt.x);
+                            const perpX = Math.cos(ang + Math.PI / 2);
+                            const perpZ = Math.sin(ang + Math.PI / 2);
+                            const preferredSide = (placedLamps.length % 2 === 0) ? 1 : -1;
+
+                            let chosen = null;
+                            for (const side of [preferredSide, -preferredSide]) {
+                                const lx = pt.x + perpX * lampDistFromCenter * side;
+                                const lz = pt.z + perpZ * lampDistFromCenter * side;
+                                if (!isFarFromTrack(lx, lz, (trackWidth * 0.5) + 2.2)) continue;
+
+                                const gy = getTerrainHeight(lx, lz, 0);
+                                if (gy > 2.5) continue;
+
+                                let tooClose = false;
+                                for (let li = 0; li < placedLamps.length; li++) {
+                                    const dx = lx - placedLamps[li].x;
+                                    const dz = lz - placedLamps[li].z;
+                                    if (dx * dx + dz * dz < minLampSepSq) {
+                                        tooClose = true;
+                                        break;
+                                    }
+                                }
+                                if (!tooClose) {
+                                    chosen = { lx, lz, gy, side };
+                                    break;
+                                }
+                            }
+
+                            if (!chosen) continue;
+
+                            const { lx, lz, gy, side } = chosen;
+                            placedLamps.push({ x: lx, z: lz });
+                            distSinceLastLamp = 0;
+
+                            // Poste vertical
+                            lampDummy.position.set(lx, gy + poleHeight * 0.5 - 0.3, lz);
+                            lampDummy.rotation.set(0, -ang, 0);
+                            lampDummy.scale.set(0.45, poleHeight, 0.45);
+                            lampDummy.updateMatrix();
+                            poleMatrices.push(lampDummy.matrix.clone());
+
+                            // Brazo volado hacia la pista
+                            const armLen = 4.2;
+                            const ax = lx - perpX * (armLen * 0.5) * side;
+                            const az = lz - perpZ * (armLen * 0.5) * side;
+                            lampDummy.position.set(ax, gy + poleHeight - 0.4, az);
+                            lampDummy.rotation.set(0, -ang, 0);
+                            lampDummy.scale.set(0.4, 0.35, armLen);
+                            lampDummy.updateMatrix();
+                            armMatrices.push(lampDummy.matrix.clone());
+
+                            // Luminaria LED
+                            const bx = lx - perpX * (armLen - 0.4) * side;
+                            const bz = lz - perpZ * (armLen - 0.4) * side;
+                            lampDummy.position.set(bx, gy + poleHeight - 0.75, bz);
+                            lampDummy.rotation.set(0, -ang, 0);
+                            lampDummy.scale.set(0.9, 0.25, 1.8);
+                            lampDummy.updateMatrix();
+                            bulbMatrices.push(lampDummy.matrix.clone());
+
+                            // Halo luminoso proyectado sobre el suelo en modo Noche
+                            lampDummy.position.set(bx, gy + 0.16, bz);
+                            lampDummy.rotation.set(-Math.PI / 2, 0, 0);
+                            lampDummy.scale.set(28, 28, 1);
+                            lampDummy.updateMatrix();
+                            lampHaloMatrices.push(lampDummy.matrix.clone());
+                        }
+
+                        if (poleMatrices.length > 0) {
+                            const poleMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.85, roughness: 0.25 });
+                            const bulbMat = new THREE.MeshBasicMaterial({ color: 0xfff7ed });
+                            const poleInst = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.4, 0.7, 1, 6), poleMat, poleMatrices.length);
+                            const armInst = new THREE.InstancedMesh(unitBoxGeo, poleMat, armMatrices.length);
+                            const bulbInst = new THREE.InstancedMesh(unitBoxGeo, bulbMat, bulbMatrices.length);
+
+                            poleMatrices.forEach((m, i) => poleInst.setMatrixAt(i, m));
+                            armMatrices.forEach((m, i) => armInst.setMatrixAt(i, m));
+                            bulbMatrices.forEach((m, i) => bulbInst.setMatrixAt(i, m));
+                            poleInst.instanceMatrix.needsUpdate = true;
+                            armInst.instanceMatrix.needsUpdate = true;
+                            bulbInst.instanceMatrix.needsUpdate = true;
+
+                            cityGroup.add(poleInst, armInst, bulbInst);
+
+                            const lampGlowTex = getSoftLightGlowTexture(255, 232, 185);
+                            const lampHaloMat = new THREE.MeshBasicMaterial({
+                                map: lampGlowTex,
+                                transparent: true,
+                                opacity: isNightModeRef.current ? 0.58 : 0.0,
+                                blending: THREE.AdditiveBlending,
+                                depthWrite: false
+                            });
+                            const lampHaloInst = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), lampHaloMat, lampHaloMatrices.length);
+                            lampHaloMatrices.forEach((m, i) => lampHaloInst.setMatrixAt(i, m));
+                            lampHaloInst.instanceMatrix.needsUpdate = true;
+                            cityGroup.add(lampHaloInst);
+                            scene.userData.lampHaloMat = lampHaloMat;
+                        }
+
                         const posArray = terrainGeo.attributes.position.array;
                         for(let i=0; i<posArray.length; i+=3) { posArray[i] /= baseW; posArray[i+2] /= baseD; }
                         terrainGeo.computeBoundingBox(); terrainGeo.computeBoundingSphere();
@@ -3139,6 +3919,7 @@
                     const _zeroVec = new THREE.Vector3(0,0,0);
                     const _dummyBird = new THREE.Object3D();
                     const _dummyCloud = new THREE.Object3D();
+                    const _dummyWater = new THREE.Object3D();
                     
                     const _toOther = new THREE.Vector3();
                     const _forward = new THREE.Vector3();
@@ -3804,13 +4585,87 @@
                             }
                         }
 
-                        // Mantener la Luna 3D anclada en el horizonte lejano respecto a la cámara
+                        // Mantener la Luna 3D (noche) y el Sol 3D (día) anclados en el horizonte lejano respecto a la cámara
                         if (scene.userData.moonMesh && camera) {
                             scene.userData.moonMesh.position.set(
-                                camera.position.x - 520,
-                                Math.max(210, camera.position.y + 155),
-                                camera.position.z - 1050
+                                camera.position.x - 460,
+                                camera.position.y + 240,
+                                camera.position.z - 980
                             );
+                        }
+                        if (scene.userData.sunSprite && camera) {
+                            scene.userData.sunSprite.position.set(
+                                camera.position.x + 520,
+                                camera.position.y + 280,
+                                camera.position.z - 960
+                            );
+                        }
+
+                        // Animación fluida del agua y sistema de partículas físicas de las fuentes urbanas
+                        if (sceneRef.current && sceneRef.current.userData.fountains) {
+                            const fObj = sceneRef.current.userData.fountains;
+                            fObj.waterTex.offset.x = (nowTime * 0.12) % 1;
+                            fObj.waterTex.offset.y = (nowTime * 0.16) % 1;
+
+                            const posArr = fObj.pPositions;
+                            const colArr = fObj.pColors;
+                            const velArr = fObj.pVelocities;
+                            const ages = fObj.pAges;
+                            const maxAges = fObj.pMaxAges;
+                            const fIdxs = fObj.pFountainIdx;
+                            const types = fObj.pTypes;
+                            const coords = fObj.coords;
+                            const resetFn = fObj.resetWaterParticle;
+                            const gravity = 17.5;
+                            const isNight = isNightModeRef.current;
+                            const windX = Math.sin(nowTime * 0.8) * 0.35;
+                            const windZ = Math.cos(nowTime * 0.65) * 0.25;
+
+                            for (let idx = 0; idx < fObj.totalParticles; idx++) {
+                                ages[idx] += dt;
+                                const fc = coords[fIdxs[idx]];
+                                const i3 = idx * 3;
+                                const poolSurfaceY = fc.y + 0.72;
+
+                                if (ages[idx] >= maxAges[idx] || posArr[i3 + 1] < poolSurfaceY) {
+                                    // Rebote de espuma instantáneo al chocar con el agua antes de reiniciar
+                                    if (types[idx] !== 3 && posArr[i3 + 1] < poolSurfaceY && ages[idx] < maxAges[idx] * 0.92) {
+                                        posArr[i3 + 1] = poolSurfaceY + 0.08;
+                                        velArr[i3] *= 0.45;
+                                        velArr[i3 + 1] = Math.abs(velArr[i3 + 1]) * 0.22;
+                                        velArr[i3 + 2] *= 0.45;
+                                        ages[idx] = maxAges[idx] * 0.93;
+                                    } else {
+                                        resetFn(idx, false);
+                                    }
+                                } else {
+                                    velArr[i3] += windX * dt;
+                                    velArr[i3 + 1] -= gravity * dt;
+                                    velArr[i3 + 2] += windZ * dt;
+
+                                    posArr[i3] += velArr[i3] * dt;
+                                    posArr[i3 + 1] += velArr[i3 + 1] * dt;
+                                    posArr[i3 + 2] += velArr[i3 + 2] * dt;
+                                }
+
+                                // Color dinámico según ciclo de vida y día/noche
+                                const life = Math.min(1.0, ages[idx] / maxAges[idx]);
+                                const fade = life < 0.12 ? (life / 0.12) : (life > 0.78 ? Math.max(0.0, (1.0 - life) / 0.22) : 1.0);
+                                const foamBoost = (types[idx] === 3 || life > 0.72) ? 1.0 : 0.72;
+
+                                if (isNight) {
+                                    colArr[i3] = (0.48 + 0.48 * foamBoost) * fade;
+                                    colArr[i3 + 1] = (0.86 + 0.14 * foamBoost) * fade;
+                                    colArr[i3 + 2] = 1.0 * fade;
+                                } else {
+                                    colArr[i3] = (0.72 + 0.28 * foamBoost) * fade;
+                                    colArr[i3 + 1] = (0.90 + 0.10 * foamBoost) * fade;
+                                    colArr[i3 + 2] = 1.0 * fade;
+                                }
+                            }
+
+                            fObj.particleGeo.attributes.position.needsUpdate = true;
+                            fObj.particleGeo.attributes.color.needsUpdate = true;
                         }
 
                         if (peerConn && peerConn.open) {
@@ -4187,22 +5042,54 @@
                 const isNight = isNightMode;
 
                 if (rendererRef.current) {
-                    rendererRef.current.toneMappingExposure = isNight ? 1.22 : 0.86;
+                    rendererRef.current.toneMappingExposure = isNight ? 1.12 : 0.88;
                 }
 
                 if (scene.userData.ambientLight) {
-                    scene.userData.ambientLight.intensity = isNight ? 0.12 : 0.38;
-                    scene.userData.ambientLight.color.setHex(isNight ? 0x1e293b : 0xffe4c4); 
+                    scene.userData.ambientLight.intensity = isNight ? 0.02 : 0.36;
+                    scene.userData.ambientLight.color.setHex(isNight ? 0x090d1a : 0xffe4c4); 
                 }
 
                 if (scene.userData.hemiLight) {
-                    scene.userData.hemiLight.intensity = isNight ? 0.16 : 0.35;
-                    scene.userData.hemiLight.color.setHex(isNight ? 0x38bdf8 : 0x93c5fd);
+                    scene.userData.hemiLight.intensity = isNight ? 0.04 : 0.34;
+                    scene.userData.hemiLight.color.setHex(isNight ? 0x172554 : 0x93c5fd);
+                }
+
+                if (scene.userData.fountains) {
+                    if (scene.userData.fountains.waterSurfaceMat) {
+                        scene.userData.fountains.waterSurfaceMat.emissiveIntensity = isNight ? 0.65 : 0.12;
+                    }
+                    if (scene.userData.fountains.particleMat) {
+                        scene.userData.fountains.particleMat.opacity = isNight ? 0.92 : 0.85;
+                    }
+                }
+
+                if (scene.userData.fountains && scene.userData.fountains.waterSurfaceMat) {
+                    scene.userData.fountains.waterSurfaceMat.emissiveIntensity = isNight ? 0.65 : 0.12;
+                }
+
+                if (scene.userData.buildingMat) {
+                    scene.userData.buildingMat.emissiveIntensity = isNight ? 1.35 : 0.08;
+                }
+
+                if (scene.userData.buildingNeonMats) {
+                    scene.userData.buildingNeonMats.forEach(mat => {
+                        mat.opacity = isNight ? 0.95 : 0.35;
+                    });
+                }
+
+                if (scene.userData.hemiLight) {
+                    scene.userData.hemiLight.intensity = isNight ? 0.08 : 0.34;
+                    scene.userData.hemiLight.color.setHex(isNight ? 0x1e3a8a : 0x93c5fd);
                 }
 
                 if (dirLightRef.current) {
-                    dirLightRef.current.intensity = isNight ? 0.22 : 0.82;
-                    dirLightRef.current.color.setHex(isNight ? 0x7dd3fc : 0xfff1d6); 
+                    dirLightRef.current.intensity = isNight ? 0.28 : 0.95;
+                    dirLightRef.current.color.setHex(isNight ? 0x93c5fd : 0xfff1d6); 
+                    dirLightRef.current.position.set(isNight ? -260 : 260, 230, -280);
+                    if (rendererRef.current && rendererRef.current.shadowMap) {
+                        rendererRef.current.shadowMap.needsUpdate = true;
+                    }
                 }
 
                 if (scene.userData.updateSky) {
@@ -4216,6 +5103,10 @@
 
                 if (scene.userData.birds && scene.userData.birds.mesh) {
                     scene.userData.birds.mesh.visible = !isNight;
+                }
+
+                if (scene.userData.lampHaloMat) {
+                    scene.userData.lampHaloMat.opacity = isNight ? 0.58 : 0.0;
                 }
 
                 carMeshesRef.current.forEach(pg => {
