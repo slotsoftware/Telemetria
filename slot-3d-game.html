@@ -2714,50 +2714,72 @@
                             p1.push(curr.clone().addScaledVector(right, 0.35));
                             p2.push(curr.clone().addScaledVector(right, -0.35));
                         }
-
-                        const segs = Math.max(10, Math.floor(cp.length * 1.5));
-                        const c1 = new THREE.CatmullRomCurve3(p1);
-                        const c2 = new THREE.CatmullRomCurve3(p2);
-                        const cMid = new THREE.CatmullRomCurve3(cp);
-
-                        const g1 = new THREE.TubeGeometry(c1, segs, 0.15, 3, false);
-                        const mesh1 = new THREE.Mesh(g1, mMetalShared); trackGroup.add(mesh1);
-
-                        const g2 = new THREE.TubeGeometry(c2, segs, 0.15, 3, false);
-                        const mesh2 = new THREE.Mesh(g2, mMetalShared); trackGroup.add(mesh2);
-
-                        const gMid = new THREE.TubeGeometry(cMid, segs, 0.12, 3, false);
-                        const meshMid = new THREE.Mesh(gMid, mSlotShared);
-                        meshMid.position.y -= 0.05;
-                        trackGroup.add(meshMid);
-                    };
-                    const createMultiSegmentRailMesh = (points) => { let currentSegment = []; for (let p of points) { if (p === null) { if (currentSegment.length > 1) createRailMesh(currentSegment); currentSegment = []; } else { currentSegment.push(p); } } if (currentSegment.length > 1) createRailMesh(currentSegment); };
-                    createMultiSegmentRailMesh(rails.lane1); createMultiSegmentRailMesh(rails.lane2); createMultiSegmentRailMesh(rails.pit);
-                    rails.changes.forEach(changeItem => { 
-                        if (changeItem.points) createRailMesh(changeItem.points); 
-                        else if (Array.isArray(changeItem)) createRailMesh(changeItem); 
-                    });
-
-                    const solidVerts = [...asphaltVerts]; const solidUVs = [...asphaltUVs]; const solidIndices = [...asphaltIndices]; const TRACK_THICKNESS = 0.3; const totalTopVerts = aspVertCount * 2;
-                    for (let i = 0; i < asphaltVerts.length; i += 3) { solidVerts.push(asphaltVerts[i], asphaltVerts[i+1] - TRACK_THICKNESS, asphaltVerts[i+2]); }
-                    for (let i = 0; i < asphaltUVs.length; i++) { solidUVs.push(asphaltUVs[i]); }
-                    for (let i = 0; i < asphaltIndices.length; i += 3) { solidIndices.push( asphaltIndices[i+2] + totalTopVerts, asphaltIndices[i+1] + totalTopVerts, asphaltIndices[i] + totalTopVerts ); }
-                    for (let i = 0; i < aspVertCount - 1; i++) { const tl = i * 2; const tr = i * 2 + 1; const ntl = (i + 1) * 2; const ntr = (i + 1) * 2 + 1; const bl = tl + totalTopVerts; const br = tr + totalTopVerts; const nbl = ntl + totalTopVerts; const nbr = ntr + totalTopVerts; solidIndices.push(tl, bl, ntl); solidIndices.push(bl, nbl, ntl); solidIndices.push(tr, ntr, br); solidIndices.push(ntr, nbr, br); }
-                    const ag = new THREE.BufferGeometry(); ag.setAttribute('position', new THREE.Float32BufferAttribute(solidVerts, 3)); ag.setAttribute('uv', new THREE.Float32BufferAttribute(solidUVs, 2)); ag.setIndex(solidIndices); ag.computeVertexNormals(); 
+                        const tubularSegs = Math.max(24, Math.floor(cp.length * 1.4));
+                        const c1 = new THREE.CatmullRomCurve3(p1); 
+                        const g1 = new THREE.TubeGeometry(c1, tubularSegs, 0.14, 3, false); 
+                        const mesh1 = new THREE.Mesh(g1, mMetalShared); mesh1.position.y = 0.05; trackGroup.add(mesh1);
+                        const c2 = new THREE.CatmullRomCurve3(p2); 
+                        const g2 = new THREE.TubeGeometry(c2, tubularSegs, 0.14, 3, false); 
+                        const mesh2 = new THREE.Mesh(g2, mMetalShared); mesh2.position.y = 0.05; trackGroup.add(mesh2);
+                        const cSlot = new THREE.CatmullRomCurve3(cp); 
+                        const gSlot = new THREE.TubeGeometry(cSlot, tubularSegs, 0.25, 3, false); 
+                        const meshSlot = new THREE.Mesh(gSlot, mSlotShared); meshSlot.scale.y = 0.2; meshSlot.position.y = 0.02; trackGroup.add(meshSlot);
+                    }; 
+                    const createSimpleRail = (pts) => { 
+                        const cp = pts.filter(p => p !== null); if(cp.length < 2) return; 
+                        const c = new THREE.CatmullRomCurve3(cp); 
+                        const g = new THREE.TubeGeometry(c, Math.max(12, Math.floor(cp.length * 1.4)), 0.18, 3, false); 
+                        const mesh = new THREE.Mesh(g, mMetalShared); mesh.position.y = 0.05; trackGroup.add(mesh); 
+                    }; 
+                    createRailMesh(rails.lane1); createRailMesh(rails.lane2); if (rails.pit.some(p=>p)) createRailMesh(rails.pit); rails.changes.forEach(c => { if(c.points) createSimpleRail(c.points); }); 
                     
+                    const ag = new THREE.BufferGeometry(); ag.setAttribute('position', new THREE.Float32BufferAttribute(asphaltVerts, 3)); ag.setAttribute('uv', new THREE.Float32BufferAttribute(asphaltUVs, 2)); ag.setIndex(asphaltIndices); ag.computeVertexNormals(); 
                     const asphaltTex = createAsphaltTexture();
-                    const am = new THREE.Mesh(ag, new THREE.MeshStandardMaterial({ 
-                        map: asphaltTex,
-                        color: 0xdcdcdc, 
-                        roughness: 0.62,
-                        metalness: 0.18,
-                        side: THREE.DoubleSide 
-                    })); 
-                    am.receiveShadow = true; am.castShadow = false; am.position.y = 0.0; trackGroup.add(am);
-
-                    // --- PÓRTICO DE META 3D ORIENTADO HACIA LOS PILOTOS (-X) ---
+                    const am = new THREE.MeshStandardMaterial({ map: asphaltTex, roughness: 0.72, metalness: 0.08, side: THREE.DoubleSide }); 
+                    const meshAsphalt = new THREE.Mesh(ag, am); 
+                    meshAsphalt.receiveShadow = true; 
+                    trackGroup.add(meshAsphalt);
+                    
+                    // --- PÓRTICO DE META 3D ALINEADO DINÁMICAMENTE CON EL TRAMO REAL DE SALIDA ---
                     const gantryGroup = new THREE.Group();
-                    const gantryX = 16.0; // Situado delante de la parrilla de salida
+                    const startSampleDist = Math.min(16.0, accumulatedDist * 0.25);
+                    const startGridDist = Math.min(2.0, accumulatedDist * 0.05);
+
+                    const getTrackSampleAtDist = (queryD) => {
+                        const safeD = Math.max(0, Math.min(accumulatedDist, queryD));
+                        let idx = 0;
+                        for (let k = 0; k < vertexDistances.length - 1; k++) {
+                            if (vertexDistances[k] <= safeD) idx = k;
+                            else break;
+                        }
+                        const d0 = vertexDistances[idx] || 0;
+                        const d1 = vertexDistances[idx + 1] || d0 + 1;
+                        const r = (d1 - d0) > 0.0001 ? (safeD - d0) / (d1 - d0) : 0;
+
+                        const getMidPt = (i) => {
+                            const p1 = rails.lane1[i];
+                            const p2 = rails.lane2[i];
+                            if (p1 && p2) return new THREE.Vector3().lerpVectors(p1, p2, 0.5);
+                            return (p1 || p2 || new THREE.Vector3(0, 0.2, 0)).clone();
+                        };
+
+                        const m0 = getMidPt(idx);
+                        const m1 = getMidPt(Math.min(vertexDistances.length - 1, idx + 1));
+                        const pos = new THREE.Vector3().lerpVectors(m0, m1, r);
+                        const dir = new THREE.Vector3().subVectors(m1, m0);
+                        if (dir.lengthSq() < 0.00001) dir.set(1, 0, 0);
+                        else dir.normalize();
+                        const yaw = Math.atan2(-dir.z, dir.x);
+                        return { pos, dir, yaw };
+                    };
+
+                    const finishSample = getTrackSampleAtDist(startSampleDist);
+                    const gridSample = getTrackSampleAtDist(startGridDist);
+
+                    const finishAnchor = new THREE.Group();
+                    finishAnchor.position.set(finishSample.pos.x, finishSample.pos.y - 0.2, finishSample.pos.z);
+                    finishAnchor.rotation.y = finishSample.yaw;
+                    gantryGroup.add(finishAnchor);
 
                     // Cargar el modelo oficial del puente Dunlop desde la nube
                     const dunlopLoader = getGLTFLoader(renderer);
@@ -2802,19 +2824,19 @@
                             pivotGroup.rotation.y = Math.PI;
                             pivotGroup.updateMatrixWorld(true);
 
-                            // Centrar exactamente en X y Z sobre la pista y anclar la base de los soportes al tablero del suelo (y = -1.3 en local de trackGroup)
+                            // Centrar exactamente en X y Z sobre el eje del tramo de meta y anclar al suelo
                             const finalBox = new THREE.Box3().setFromObject(pivotGroup);
                             const finalCenter = finalBox.getCenter(new THREE.Vector3());
                             pivotGroup.position.set(
-                                gantryX - finalCenter.x,
+                                -finalCenter.x,
                                 -1.3 - finalBox.min.y,
                                 -finalCenter.z
                             );
 
-                            // Luz frontal dedicada para iluminar las letras DUNLOP (antes quedaban en sombra)
+                            // Luz frontal dedicada para iluminar las letras DUNLOP
                             const bridgeFrontLight = new THREE.PointLight(0xfff5e4, 2.2, 55, 1.4);
-                            bridgeFrontLight.position.set(gantryX - 9.5, finalBox.max.y * 0.72, 0);
-                            gantryGroup.add(bridgeFrontLight);
+                            bridgeFrontLight.position.set(-9.5, finalBox.max.y * 0.72, 0);
+                            finishAnchor.add(bridgeFrontLight);
 
                             dunlopModel.traverse((child) => {
                                 if (child.isMesh) {
@@ -2823,8 +2845,8 @@
                                 }
                             });
 
-                            gantryGroup.add(pivotGroup);
-                            gantryGroup.updateMatrixWorld(true);
+                            finishAnchor.add(pivotGroup);
+                            finishAnchor.updateMatrixWorld(true);
                         }, undefined, () => {
                             if (fallbackUrl) loadDunlopBridge(fallbackUrl, null);
                         });
@@ -2834,7 +2856,7 @@
                         'https://slotsoftware.github.io/Telemetria/Decora/Dunlop%20Camara.glb'
                     );
 
-                    // Línea de meta a cuadros y cajones de parrilla FIA
+                    // Línea de meta a cuadros alineada con el ángulo y altura de la pista
                     const startLineCanvas = document.createElement('canvas');
                     startLineCanvas.width = 256; startLineCanvas.height = 512;
                     const slCtx = startLineCanvas.getContext('2d');
@@ -2849,10 +2871,15 @@
                         new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(startLineCanvas), polygonOffset: true, polygonOffsetFactor: -2 })
                     );
                     startLineMesh.rotation.x = -Math.PI / 2;
-                    startLineMesh.position.set(gantryX - 2.5, 0.06, 0);
-                    gantryGroup.add(startLineMesh);
+                    startLineMesh.position.set(-2.5, 0.06, 0);
+                    finishAnchor.add(startLineMesh);
 
-                    // Cajones de salida blancos para P1 y P2
+                    // Cajones de salida blancos para P1 y P2 alineados sobre ambos carriles
+                    const gridAnchor = new THREE.Group();
+                    gridAnchor.position.set(gridSample.pos.x, gridSample.pos.y - 0.2, gridSample.pos.z);
+                    gridAnchor.rotation.y = gridSample.yaw;
+                    gantryGroup.add(gridAnchor);
+
                     const gridBoxGeo = new THREE.PlaneGeometry(6.5, 3.6);
                     gridBoxGeo.rotateX(-Math.PI / 2);
                     const gridBoxCanvas = document.createElement('canvas');
@@ -2863,10 +2890,10 @@
                     gbCtx.strokeRect(4, 4, 120, 56);
                     const gridBoxMat = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(gridBoxCanvas), transparent: true, polygonOffset: true, polygonOffsetFactor: -2 });
                     const boxP1 = new THREE.Mesh(gridBoxGeo, gridBoxMat);
-                    boxP1.position.set(2.0, 0.06, -laneSpacing / 2);
+                    boxP1.position.set(0, 0.06, -laneSpacing / 2);
                     const boxP2 = new THREE.Mesh(gridBoxGeo, gridBoxMat);
-                    boxP2.position.set(-2.5, 0.06, laneSpacing / 2);
-                    gantryGroup.add(boxP1, boxP2);
+                    boxP2.position.set(0, 0.06, laneSpacing / 2);
+                    gridAnchor.add(boxP1, boxP2);
 
                     trackGroup.add(gantryGroup);
                     
