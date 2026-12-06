@@ -5489,8 +5489,12 @@
               {showFullscreenGate && (
                   <div className="fixed inset-0 z-[200] bg-black flex flex-col items-center justify-center p-6 select-none overflow-hidden">
                       <div className="max-w-sm w-full flex flex-col items-center text-center gap-7">
-                          <div className="w-14 h-14 rounded-2xl border border-white/15 bg-white/[0.03] flex items-center justify-center text-white/90">
-                              <Maximize size={22}/>
+                          <div className="w-16 h-16 rounded-2xl border border-white/15 bg-white/[0.03] flex items-center justify-center text-white/90">
+                              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" className="rotate-anim">
+                                  <rect x="6" y="2" width="12" height="20" rx="2.5" ry="2.5"></rect>
+                                  <line x1="10.5" y1="5" x2="13.5" y2="5"></line>
+                                  <circle cx="12" cy="18.5" r="0.8" fill="currentColor"></circle>
+                              </svg>
                           </div>
                           <div className="space-y-1.5">
                               <p className="text-[10px] font-semibold tracking-[0.28em] text-neutral-500 uppercase">{t.fsGate.badge}</p>
