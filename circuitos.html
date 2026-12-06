@@ -5256,15 +5256,48 @@
               
               const compiledPieces = compileCircuitFor3D(piecesToSend, expandMacros);
               
-              // CENTRADO ABSOLUTO EN (0,0) PARA LOS MOTORES 3D
-              // Soluciona el problema de que el 3D "no lo hace" cuando se dibuja en el 2D muy lejos del centro
+              // CENTRADO ABSOLUTO EN (0,0) PARA LOS MOTORES 3D (incluyendo arcos completos de curvas y rotondas)
               let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+              const expandBounds = (bx, by) => {
+                  if (bx < minX) minX = bx;
+                  if (bx > maxX) maxX = bx;
+                  if (by < minY) minY = by;
+                  if (by > maxY) maxY = by;
+              };
+
               compiledPieces.forEach(p => {
-                  if (p.worldGeo) {
-                      p.worldGeo.inNodes.forEach(n => { if (n.x < minX) minX = n.x; if (n.x > maxX) maxX = n.x; if (n.y < minY) minY = n.y; if (n.y > maxY) maxY = n.y; });
-                      p.worldGeo.outNodes.forEach(n => { if (n.x < minX) minX = n.x; if (n.x > maxX) maxX = n.x; if (n.y < minY) minY = n.y; if (n.y > maxY) maxY = n.y; });
+                  const geo = p.worldGeo || getPieceGeometry(p);
+                  if (geo) {
+                      expandBounds(geo.inX, geo.inY);
+                      expandBounds(geo.outX, geo.outY);
+                      if (geo.midX !== undefined && geo.midY !== undefined) expandBounds(geo.midX, geo.midY);
+                      if (Array.isArray(geo.inNodes)) geo.inNodes.forEach(n => expandBounds(n.x, n.y));
+                      if (Array.isArray(geo.outNodes)) geo.outNodes.forEach(n => expandBounds(n.x, n.y));
                   } else {
-                      if (p.x < minX) minX = p.x; if (p.x > maxX) maxX = p.x; if (p.y < minY) minY = p.y; if (p.y > maxY) maxY = p.y;
+                      expandBounds(p.x || 0, p.y || 0);
+                  }
+
+                  if (p.type === 'curve') {
+                      const r = Math.abs(p.radius || 30);
+                      const isLeft = p.direction === 'left';
+                      const cyLocal = isLeft ? -r : r;
+                      const startA = isLeft ? Math.PI / 2 : -Math.PI / 2;
+                      const sweep = ((p.angle || 45) * Math.PI / 180) * (isLeft ? -1 : 1);
+                      const steps = Math.max(4, Math.ceil(Math.abs(p.angle || 45) / 15));
+                      for (let s = 0; s <= steps; s++) {
+                          const ang = startA + (sweep * s) / steps;
+                          const lx = r * Math.cos(ang);
+                          const ly = cyLocal + r * Math.sin(ang);
+                          expandBounds(p.x + lx * Math.cos(p.rot) - ly * Math.sin(p.rot), p.y + lx * Math.sin(p.rot) + ly * Math.cos(p.rot));
+                      }
+                  } else if (p.type === 'rotonda' || p.subtype === 'rotonda' || p.subtype === 'rotonda_connect') {
+                      const r = p.radius || 15.0;
+                      const loopCenterX = r * 1.3 + 1.0;
+                      for (let a = -Math.PI / 2; a <= Math.PI / 2 + 0.01; a += Math.PI / 6) {
+                          const lx = loopCenterX + r * Math.cos(a);
+                          const ly = r * Math.sin(a);
+                          expandBounds(p.x + lx * Math.cos(p.rot) - ly * Math.sin(p.rot), p.y + lx * Math.sin(p.rot) + ly * Math.cos(p.rot));
+                      }
                   }
               });
 
@@ -5275,17 +5308,19 @@
               }
 
               compiledPieces.forEach(p => {
-                  p.x -= cx;
-                  p.y -= cy;
+                  p.x = Number((p.x - cx).toFixed(4));
+                  p.y = Number((p.y - cy).toFixed(4));
                   if (p.worldGeo) {
-                      p.worldGeo.inX -= cx; p.worldGeo.outX -= cx;
-                      p.worldGeo.inY -= cy; p.worldGeo.outY -= cy;
-                      p.worldGeo.inNodes.forEach(n => { n.x -= cx; n.y -= cy; });
-                      p.worldGeo.outNodes.forEach(n => { n.x -= cx; n.y -= cy; });
+                      p.worldGeo.inX = Number((p.worldGeo.inX - cx).toFixed(4));
+                      p.worldGeo.outX = Number((p.worldGeo.outX - cx).toFixed(4));
+                      p.worldGeo.inY = Number((p.worldGeo.inY - cy).toFixed(4));
+                      p.worldGeo.outY = Number((p.worldGeo.outY - cy).toFixed(4));
+                      p.worldGeo.inNodes.forEach(n => { n.x = Number((n.x - cx).toFixed(4)); n.y = Number((n.y - cy).toFixed(4)); });
+                      p.worldGeo.outNodes.forEach(n => { n.x = Number((n.x - cx).toFixed(4)); n.y = Number((n.y - cy).toFixed(4)); });
                   }
               });
 
-              const centeredBoardPoints = boardPoints.map(bp => ({ x: bp.x - cx, y: bp.y - cy }));
+              const centeredBoardPoints = boardPoints.map(bp => ({ x: Number((bp.x - cx).toFixed(4)), y: Number((bp.y - cy).toFixed(4)) }));
               const hasRotonda = compiledPieces.some(p => p.type === 'rotonda' || p.subtype === 'rotonda' || p.subtype === 'rotonda_connect');
               const isDigital = ['SCX_ADVANCE', 'CARRERA', 'SCALEXTRIC_UK'].includes(activeBrand) || compiledPieces.some(p => p.cat === 'Digital' || ['digital_x', 'change_left', 'change_right', 'y_merge_in', 'y_merge_out', 'digital_console', 'connection'].includes(p.subtype));
 
@@ -5296,6 +5331,9 @@
                   isDigitalProtocol: isDigital,
                   isRallyLoop: hasRotonda && !isDigital,
                   maxCars: (hasRotonda && !isDigital) ? 1 : (isDigital ? 8 : 2),
+                  forceFullscreen: true,
+                  centerCircuit: true,
+                  circuitCenter: { x: 0, y: 0 },
                   brandColors: bColors, 
                   mixedBrands: getMixedBrandsPayload(piecesToSend), 
                   pieces: compiledPieces, 
@@ -5306,7 +5344,34 @@
               };
           };
 
-          const goToSimulation = () => {
+          const launchExternalModuleFullscreen = async (targetUrl, payload) => {
+              localStorage.setItem('slot_circuit_transfer', JSON.stringify(payload));
+              try {
+                  sessionStorage.setItem('slot_circuit_transfer', JSON.stringify(payload));
+                  sessionStorage.setItem('slot_force_fullscreen', '1');
+              } catch (e) {}
+
+              try {
+                  const docEl = document.documentElement;
+                  if (!document.fullscreenElement && !document.webkitFullscreenElement) {
+                      if (docEl.requestFullscreen) await docEl.requestFullscreen();
+                      else if (docEl.webkitRequestFullscreen) await docEl.webkitRequestFullscreen();
+                      else if (docEl.mozRequestFullScreen) await docEl.mozRequestFullScreen();
+                      else if (docEl.msRequestFullscreen) await docEl.msRequestFullscreen();
+                  }
+              } catch (e) {}
+
+              try {
+                  if (screen.orientation && typeof screen.orientation.lock === 'function') {
+                      await screen.orientation.lock('landscape');
+                  }
+              } catch (e) {}
+
+              const sep = targetUrl.includes('?') ? '&' : '?';
+              window.location.href = `${targetUrl}${sep}fullscreen=1&center=1`;
+          };
+
+          const goToSimulation = async () => {
               if (pieces.length === 0) { alert(t.alerts.pieces); return; }
               
               let piecesToSend = pieces;
@@ -5329,22 +5394,32 @@
                   alert("AVISO DE INGENIERÍA:\n\nTu circuito tiene un número IMPAR de cruces (" + crossingCount + "). Físicamente, esto fusiona los carriles en un único recorrido continuo.\n\nPor este motivo, en la simulación 3D el coche 'saltará' de carril en la línea de meta (donde no hay ningún cruce) para compensar el desajuste estructural.\n\n-> SOLUCIÓN: Añade o quita 1 cruce para que el total sea PAR y ambos carriles cierren perfectamente.");
               }
               
-              try { localStorage.setItem('slot_circuit_transfer', JSON.stringify(getCircuitDataPayload(piecesToSend, true))); window.location.href = '3d.html'; } catch (e) { alert(t.alerts.sim); }
+              try {
+                  const payload = getCircuitDataPayload(piecesToSend, true);
+                  await launchExternalModuleFullscreen('3d.html', payload);
+              } catch (e) { alert(t.alerts.sim); }
           };
-          const goToMulti = () => {
+
+          const goToMulti = async () => {
               if (pieces.length === 0) { alert(t.alerts.pieces); return; }
               
               // Multi-lane sí envía todas las piezas (sin filtrar)
-              try { localStorage.setItem('slot_circuit_transfer', JSON.stringify(getCircuitDataPayload(pieces, true))); window.location.href = 'multi.html'; } catch (e) { alert(t.alerts.sim); }
+              try {
+                  const payload = getCircuitDataPayload(pieces, true);
+                  await launchExternalModuleFullscreen('multi.html', payload);
+              } catch (e) { alert(t.alerts.sim); }
           };
 
           const goTo2DGame = () => {
               setShowGarageModal(true);
           };
 
-          const goTo3DGame = () => {
+          const goTo3DGame = async () => {
               if (pieces.length === 0) { alert(t.alerts.emptyGame); return; }
-              try { localStorage.setItem('slot_circuit_transfer', JSON.stringify(getCircuitDataPayload(pieces, false))); window.location.href = 'slot-3d-game.html'; } catch (e) { alert(t.alerts.sim); }
+              try {
+                  const payload = getCircuitDataPayload(pieces, false);
+                  await launchExternalModuleFullscreen('slot-3d-game.html', payload);
+              } catch (e) { alert(t.alerts.sim); }
           };
 
           const generateReport = () => { 
