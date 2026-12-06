@@ -1202,9 +1202,13 @@
             useEffect(() => { isPreRaceRef.current = isPreRace; }, [isPreRace]);
             
             useEffect(() => {
-                const handleFsChange = () => setIsFullscreen(!!document.fullscreenElement);
+                const handleFsChange = () => setIsFullscreen(!!(document.fullscreenElement || document.webkitFullscreenElement || document.msFullscreenElement));
                 document.addEventListener('fullscreenchange', handleFsChange);
-                return () => document.removeEventListener('fullscreenchange', handleFsChange);
+                document.addEventListener('webkitfullscreenchange', handleFsChange);
+                return () => {
+                    document.removeEventListener('fullscreenchange', handleFsChange);
+                    document.removeEventListener('webkitfullscreenchange', handleFsChange);
+                };
             }, []);
 
             const [showResults, setShowResults] = useState(false);
@@ -1408,7 +1412,26 @@
             useEffect(() => { isNightModeRef.current = isNightMode; }, [isNightMode]);
 
             const toggleFullscreen = async () => { 
-                try { if (!document.fullscreenElement) { await document.documentElement.requestFullscreen(); setIsFullscreen(true); } else { if (document.exitFullscreen) { await document.exitFullscreen(); setIsFullscreen(false); } } } catch (err) { console.warn("Fullscreen blocked:", err); }
+                try { 
+                    const fsEl = document.fullscreenElement || document.webkitFullscreenElement || document.msFullscreenElement;
+                    if (!fsEl) { 
+                        const docEl = document.documentElement;
+                        if (docEl.requestFullscreen) await docEl.requestFullscreen();
+                        else if (docEl.webkitRequestFullscreen) await docEl.webkitRequestFullscreen();
+                        else if (docEl.msRequestFullscreen) await docEl.msRequestFullscreen();
+                        try {
+                            if (screen.orientation && typeof screen.orientation.lock === 'function') {
+                                await screen.orientation.lock('landscape');
+                            }
+                        } catch (e) {}
+                        setIsFullscreen(true); 
+                    } else { 
+                        if (document.exitFullscreen) await document.exitFullscreen();
+                        else if (document.webkitExitFullscreen) await document.webkitExitFullscreen();
+                        else if (document.msExitFullscreen) await document.msExitFullscreen();
+                        setIsFullscreen(false); 
+                    } 
+                } catch (err) { console.warn("Fullscreen blocked:", err); }
             };
 
             const manualThrottleRef = useRef(0);
@@ -6301,15 +6324,35 @@
           const [isGarageFullscreen, setIsGarageFullscreen] = useState(false);
 
           useEffect(() => {
-              const handleFullscreenChange = () => { setIsGarageFullscreen(!!document.fullscreenElement); };
+              const handleFullscreenChange = () => { setIsGarageFullscreen(!!(document.fullscreenElement || document.webkitFullscreenElement || document.msFullscreenElement)); };
               document.addEventListener('fullscreenchange', handleFullscreenChange);
-              return () => document.removeEventListener('fullscreenchange', handleFullscreenChange);
+              document.addEventListener('webkitfullscreenchange', handleFullscreenChange);
+              return () => {
+                  document.removeEventListener('fullscreenchange', handleFullscreenChange);
+                  document.removeEventListener('webkitfullscreenchange', handleFullscreenChange);
+              };
           }, []);
 
           const toggleGarageFullscreen = async () => { 
               try { 
-                  if (!document.fullscreenElement) { await document.documentElement.requestFullscreen(); } 
-                  else { if (document.exitFullscreen) { await document.exitFullscreen(); } } 
+                  const fsEl = document.fullscreenElement || document.webkitFullscreenElement || document.msFullscreenElement;
+                  if (!fsEl) { 
+                      const docEl = document.documentElement;
+                      if (docEl.requestFullscreen) await docEl.requestFullscreen();
+                      else if (docEl.webkitRequestFullscreen) await docEl.webkitRequestFullscreen();
+                      else if (docEl.msRequestFullscreen) await docEl.msRequestFullscreen();
+                      try {
+                          if (screen.orientation && typeof screen.orientation.lock === 'function') {
+                              await screen.orientation.lock('landscape');
+                          }
+                      } catch (e) {}
+                      setIsGarageFullscreen(true);
+                  } else { 
+                      if (document.exitFullscreen) await document.exitFullscreen();
+                      else if (document.webkitExitFullscreen) await document.webkitExitFullscreen();
+                      else if (document.msExitFullscreen) await document.msExitFullscreen();
+                      setIsGarageFullscreen(false);
+                  } 
               } catch (err) {}
           };
 
