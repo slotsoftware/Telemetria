@@ -3,6 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
     <title>Slot Circuit 3D Player</title>
     
     <!-- LIBRERÍAS EXTERNAS (CDN) -->
@@ -365,6 +367,38 @@
 
     const LanguageContext = React.createContext({ lang: 'es', t: (key) => key, handleLangChange: () => {} });
     const useTranslation = () => React.useContext(LanguageContext);
+
+    /* --- UTILIDADES FULLSCREEN MULTINAVEGADOR --- */
+    const getFullscreenElement = () => (
+        document.fullscreenElement ||
+        document.webkitFullscreenElement ||
+        document.mozFullScreenElement ||
+        document.msFullscreenElement ||
+        null
+    );
+
+    const requestAppFullscreen = () => {
+        const el = document.documentElement;
+        const req = el.requestFullscreen || el.webkitRequestFullscreen || el.mozRequestFullScreen || el.msRequestFullscreen;
+        if (!req) return Promise.reject(new Error('Fullscreen API no soportada'));
+        try {
+            const res = req.call(el);
+            return res && typeof res.then === 'function' ? res : Promise.resolve();
+        } catch (err) {
+            return Promise.reject(err);
+        }
+    };
+
+    const exitAppFullscreen = () => {
+        const exit = document.exitFullscreen || document.webkitExitFullscreen || document.mozCancelFullScreen || document.msExitFullscreen;
+        if (!exit) return Promise.resolve();
+        try {
+            const res = exit.call(document);
+            return res && typeof res.then === 'function' ? res : Promise.resolve();
+        } catch (err) {
+            return Promise.reject(err);
+        }
+    };
 
     /* --- OPTIMIZACIÓN DRACO LOADER (SINGLETON) --- */
         // Creamos una única instancia global para evitar saturar el procesador con Web Workers
@@ -3071,22 +3105,26 @@
             };
 
             const toggleFullscreen = () => {
-                if (!document.fullscreenElement) {
-                    if (document.documentElement.requestFullscreen) {
-                        document.documentElement.requestFullscreen().catch(() => {});
-                    }
+                if (!getFullscreenElement()) {
+                    requestAppFullscreen().catch(() => {});
                 } else {
-                    if (document.exitFullscreen) {
-                        document.exitFullscreen().catch(() => {});
-                    }
+                    exitAppFullscreen().catch(() => {});
                 }
             };
 
             useEffect(() => {
-                const onFsChange = () => setIsFullscreen(!!document.fullscreenElement);
+                const onFsChange = () => setIsFullscreen(!!getFullscreenElement());
                 document.addEventListener('fullscreenchange', onFsChange);
+                document.addEventListener('webkitfullscreenchange', onFsChange);
+                document.addEventListener('mozfullscreenchange', onFsChange);
+                document.addEventListener('MSFullscreenChange', onFsChange);
                 onFsChange();
-                return () => document.removeEventListener('fullscreenchange', onFsChange);
+                return () => {
+                    document.removeEventListener('fullscreenchange', onFsChange);
+                    document.removeEventListener('webkitfullscreenchange', onFsChange);
+                    document.removeEventListener('mozfullscreenchange', onFsChange);
+                    document.removeEventListener('MSFullscreenChange', onFsChange);
+                };
             }, []);
 
             const getAllPieces = () => {
@@ -7650,20 +7688,58 @@
 
         function Slot3DPlayer() {
           const [lang, setLang] = useState(() => localStorage.getItem('slot_lang') || 'es');
-          
-          // MANTENER SIEMPRE EN PANTALLA COMPLETA (AUTO-FULLSCREEN)
+          const [isAppFullscreen, setIsAppFullscreen] = useState(() => !!getFullscreenElement());
+          const [fsDismissed, setFsDismissed] = useState(false);
+
+          const forceEnterFullscreen = () => {
+              if (!getFullscreenElement()) {
+                  requestAppFullscreen()
+                      .then(() => {
+                          setIsAppFullscreen(true);
+                          setFsDismissed(false);
+                      })
+                      .catch(() => {
+                          // Si el entorno/iframe bloquea la API de pantalla completa, permite continuar sin bloquear al usuario
+                          setFsDismissed(true);
+                      });
+              } else {
+                  setIsAppFullscreen(true);
+              }
+          };
+
+          // MANTENER SIEMPRE EN PANTALLA COMPLETA (AUTO-FULLSCREEN MULTINAVEGADOR)
           useEffect(() => {
-              const ensureFullscreen = () => {
-                  if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
-                      document.documentElement.requestFullscreen().catch(() => {});
+              const onFsChange = () => {
+                  const active = !!getFullscreenElement();
+                  setIsAppFullscreen(active);
+                  if (active) setFsDismissed(false);
+              };
+
+              const tryAutoFs = () => {
+                  if (!getFullscreenElement()) {
+                      requestAppFullscreen().catch(() => {});
                   }
               };
-              ensureFullscreen();
-              window.addEventListener('pointerdown', ensureFullscreen, { capture: true, passive: true });
-              window.addEventListener('keydown', ensureFullscreen, { capture: true, passive: true });
+
+              tryAutoFs();
+
+              document.addEventListener('fullscreenchange', onFsChange);
+              document.addEventListener('webkitfullscreenchange', onFsChange);
+              document.addEventListener('mozfullscreenchange', onFsChange);
+              document.addEventListener('MSFullscreenChange', onFsChange);
+
+              window.addEventListener('click', tryAutoFs, { capture: true, passive: true });
+              window.addEventListener('touchend', tryAutoFs, { capture: true, passive: true });
+              window.addEventListener('keydown', tryAutoFs, { capture: true, passive: true });
+
               return () => {
-                  window.removeEventListener('pointerdown', ensureFullscreen, { capture: true });
-                  window.removeEventListener('keydown', ensureFullscreen, { capture: true });
+                  document.removeEventListener('fullscreenchange', onFsChange);
+                  document.removeEventListener('webkitfullscreenchange', onFsChange);
+                  document.removeEventListener('mozfullscreenchange', onFsChange);
+                  document.removeEventListener('MSFullscreenChange', onFsChange);
+                  window.removeEventListener('click', tryAutoFs, { capture: true });
+                  window.removeEventListener('touchend', tryAutoFs, { capture: true });
+                  window.removeEventListener('keydown', tryAutoFs, { capture: true });
               };
           }, []);
 
@@ -7897,10 +7973,42 @@
             r.readAsText(f); 
           };
 
+          const fullscreenOverlay = (!isAppFullscreen && !fsDismissed) ? (
+              <div
+                  onClick={forceEnterFullscreen}
+                  onTouchEnd={(e) => { e.preventDefault(); forceEnterFullscreen(); }}
+                  className="fixed inset-0 z-[100000] bg-black/75 backdrop-blur-md flex flex-col items-center justify-center p-6 cursor-pointer select-none animate-in"
+              >
+                  <div className="mac-window p-8 max-w-md w-full flex flex-col items-center text-center gap-5 border border-[#0a84ff]/50">
+                      <div className="w-16 h-16 rounded-2xl bg-[#0a84ff]/20 border border-[#0a84ff] flex items-center justify-center text-[#0a84ff] shadow-[0_0_30px_rgba(10,132,255,0.4)]">
+                          <Maximize size={32} />
+                      </div>
+                      <div>
+                          <h2 className="text-xl font-bold text-white tracking-wide">
+                              {lang === 'en' ? 'FULLSCREEN MODE' : 'MODO PANTALLA COMPLETA'}
+                          </h2>
+                          <p className="text-sm text-gray-300 mt-2">
+                              {lang === 'en'
+                                  ? 'Tap or click anywhere to launch the application in fullscreen.'
+                                  : 'Pulsa en cualquier lugar para activar la pantalla completa del navegador.'}
+                          </p>
+                      </div>
+                      <button
+                          type="button"
+                          onClick={(e) => { e.stopPropagation(); forceEnterFullscreen(); }}
+                          className="w-full py-3.5 px-6 rounded-xl bg-[#0a84ff] hover:bg-[#0070e0] text-white font-bold text-sm tracking-wider uppercase transition-all shadow-lg"
+                      >
+                          {lang === 'en' ? 'ENTER FULLSCREEN' : 'ACTIVAR PANTALLA COMPLETA'}
+                      </button>
+                  </div>
+              </div>
+          ) : null;
+
           if (circuitData) {
             return (
                 <LanguageContext.Provider value={{ lang, t, handleLangChange }}>
                     <React.Fragment>
+                        {fullscreenOverlay}
                         <Telemetry3DViewer 
                             circuitData={circuitData} 
                             carSettings={carSettings} 
@@ -7915,6 +8023,7 @@
 
           return (
             <LanguageContext.Provider value={{ lang, t, handleLangChange }}>
+                {fullscreenOverlay}
                 <div className="flex flex-col h-[100dvh] w-full overflow-hidden font-sans select-none text-gray-100 justify-center items-center relative" style={{ background: 'radial-gradient(circle at 20% 20%, #1e3a8a 0%, #0f172a 45%, #020617 100%)' }}>
                     
                     {/* BARRA DE MENÚ SUPERIOR ESTILO MACOS */}
