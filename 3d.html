@@ -32,6 +32,7 @@
     <style>
         /* ESTILOS GLOBALES (ESTILO MACOS) */
         script { display: none !important; }
+        html, body, #root { width: 100vw; height: 100dvh; margin: 0; padding: 0; overflow: hidden; }
         body { background-color: #0d1117; color: #f5f5f7; margin: 0; overflow: hidden; font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif; user-select: none; touch-action: none; -webkit-font-smoothing: antialiased; }
         .hide-scrollbar::-webkit-scrollbar { display: none; }
         .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
@@ -271,6 +272,7 @@
                 camPilot: "PILOTO",
                 camHood: "CAPÓ",
                 camFront: "FRONTAL",
+                cam360: "360º",
                 customParts: "PIEZAS CUSTOM:",
                 backup: "BACKUP",
                 restore: "RESTAURAR",
@@ -350,6 +352,7 @@
                 camPilot: "COCKPIT",
                 camHood: "HOOD",
                 camFront: "FRONT",
+                cam360: "360º",
                 customParts: "CUSTOM PARTS:",
                 backup: "BACKUP",
                 restore: "RESTORE",
@@ -1111,6 +1114,9 @@
                         <button onClick={(e) => { e.stopPropagation(); setMode('front'); }} className={`px-3 py-1 rounded-lg flex items-center justify-center text-xs font-bold transition-all duration-200 ${mode === 'front' ? 'bg-[#0a84ff] text-white shadow-sm' : 'text-gray-300 hover:text-white hover:bg-white/10'}`}>
                             {t('camFront')}
                         </button>
+                        <button onClick={(e) => { e.stopPropagation(); setMode('360'); }} className={`px-3 py-1 rounded-lg flex items-center justify-center text-xs font-bold transition-all duration-200 ${mode === '360' ? 'bg-[#0a84ff] text-white shadow-sm' : 'text-gray-300 hover:text-white hover:bg-white/10'}`}>
+                            {t('cam360')}
+                        </button>
                     </div>
                 </div>
             );
@@ -1130,13 +1136,13 @@
                 const shadowGlow = isRally ? 'rgba(250,204,21,0.2)' : 'rgba(57,255,20,0.2)';
                 
                 return (
-                    <div className="w-72 mac-window overflow-hidden animate-in">
-                        <div className="mac-titlebar px-3 py-2 flex justify-between items-center">
-                            <div className="flex items-center gap-2">
-                                <Activity size={13} style={{color: borderColor}} />
-                                <h2 className="font-bold text-xs tracking-wider uppercase text-white/90">{t('telemetry')}</h2>
+                    <div className="w-72 mac-window overflow-hidden animate-in" style={{borderColor: borderColor, boxShadow: `0 0 30px ${shadowGlow}`}}>
+                        <div className="text-black px-3 py-1.5 flex justify-between items-center" style={{backgroundColor: borderColor}}>
+                            <div className="flex items-center gap-1.5">
+                                <Activity size={14} className="animate-pulse"/>
+                                <h2 className="font-black text-[10px] tracking-[0.2em] uppercase">{t('telemetry')}</h2>
                             </div>
-                            <span className="font-mono font-bold text-[11px] text-white px-2.5 py-0.5 rounded-md" style={{backgroundColor: borderColor}}>P{data.position}</span>
+                            <span className="font-mono font-bold text-[9px] bg-black/20 px-2 py-0.5 rounded">P{data.position}</span>
                         </div>
                         
                         <div className="p-3 grid grid-cols-2 gap-3 relative">
@@ -1175,9 +1181,9 @@
                                 </div>
                             </div>
                         </div>
-                        <div className="bg-black/40 px-3 py-1 border-t border-gray-800 flex justify-between items-center">
+                        <div className="bg-black/40 px-3 py-1 border-t border-white/10 flex justify-between items-center">
                              <span className="text-[9px] font-black uppercase text-white tracking-widest">{setup.name}</span>
-                             <span className="text-[7px] text-gray-500 font-mono">ID: {data.id}</span>
+                             <span className="text-[7px] text-gray-400 font-mono">ID: {data.id}</span>
                         </div>
                     </div>
                 );
@@ -1188,14 +1194,14 @@
                     <div className="flex flex-col gap-2 animate-in slide-in-left duration-700 pointer-events-auto">
                         {renderPanel(telemetry.find(t => t.id === 1), carSetups[1])}
                         
-                        {/* SEGUIMIENTO DE CARRERA (LEADERBOARD COMPLETO - DISEÑO VERTICAL) */}
+                        {/* SEGUIMIENTO DE CARRERA (LEADERBOARD COMPLETO) */}
                         <div className="w-72 mac-window overflow-hidden">
                             <div className="mac-titlebar px-3 py-2 flex justify-between items-center">
                                 <div className="flex items-center gap-2">
-                                    <Trophy size={13} style={{ color: neonColor }}/>
-                                    <span className="text-xs font-bold text-white/90 tracking-wider uppercase">TIMING TOWER</span>
+                                    <Activity size={12} style={{ color: neonColor }}/>
+                                    <span className="text-[10px] font-bold text-white tracking-widest uppercase">TIMING TOWER</span>
                                 </div>
-                                <span className="text-xs font-mono font-bold text-black px-2 py-0.5 rounded-md" style={{ backgroundColor: neonColor }}>{isPractice ? t('freePractice') : `LAP ${leader ? Math.min(targetLaps, (targetLaps - leader.laps) + 1) : 0}/${targetLaps}`}</span>
+                                <span className="text-[10px] font-mono font-bold text-black px-2 py-0.5 rounded" style={{ backgroundColor: neonColor }}>{isPractice ? t('freePractice') : `LAP ${leader ? Math.min(targetLaps, (targetLaps - leader.laps) + 1) : 0}/${targetLaps}`}</span>
                             </div>
                             
                             <div className="divide-y divide-white/10">
@@ -1207,7 +1213,6 @@
                                     
                                     return (
                                         <div key={pilot.id} className={`flex flex-col px-3 py-2 transition-colors border-l-4 ${pilot.id === 1 ? 'border-red-500 bg-red-900/10 hover:bg-red-900/20' : (pilot.id === 2 ? 'border-blue-500 bg-blue-900/10 hover:bg-blue-900/20' : 'border-gray-600 hover:bg-white/5')}`}>
-                                            {/* FILA SUPERIOR: POSICIÓN Y NOMBRE */}
                                             <div className="flex items-center justify-between mb-1.5">
                                                 <div className="flex items-center gap-2.5">
                                                     <span className={`text-[12px] font-black w-6 h-6 flex items-center justify-center rounded-md shadow-md ${idx === 0 ? 'text-black' : (idx === 1 ? 'bg-white text-black' : (idx === 2 ? 'bg-orange-400 text-black' : 'text-gray-400 bg-gray-800'))}`} style={idx === 0 ? { backgroundColor: neonColor } : {}}>
@@ -1215,20 +1220,19 @@
                                                     </span>
                                                     <div className="flex flex-col">
                                                         <span className="font-bold text-[11px] text-white uppercase tracking-tight leading-none">{config.name.startsWith('PILOTO ') ? config.name.replace('PILOTO', t('pilot')) : config.name}</span>
-                                                        <span className="text-[7px] text-gray-500 font-mono mt-0.5">ID: {pilot.id}</span>
+                                                        <span className="text-[7px] text-gray-400 font-mono mt-0.5">ID: {pilot.id}</span>
                                                     </div>
                                                 </div>
                                                 <div className="text-right">
                                                     <span className="block font-digital text-lg leading-none" style={{ color: neonColor }}>{lapsDone}</span>
-                                                    <span className="text-[7px] font-bold text-gray-500 uppercase tracking-wider">{t('laps')}</span>
+                                                    <span className="text-[7px] font-bold text-gray-400 uppercase tracking-wider">{t('laps')}</span>
                                                 </div>
                                             </div>
                                             
-                                            {/* FILA INFERIOR: DATOS DETALLADOS EN GRID */}
                                             <div className="grid grid-cols-3 gap-1 bg-black/30 rounded p-1.5 border border-white/5">
                                                 <div className="flex flex-col items-center border-r border-white/5">
-                                                    <span className="text-[6px] text-gray-500 uppercase font-bold tracking-wider mb-0.5">ÚLTIMA</span>
-                                                    <span className="text-[9px] font-mono text-gray-300 font-bold">{formatTime(pilot.lastLap)}</span>
+                                                    <span className="text-[6px] text-gray-400 uppercase font-bold tracking-wider mb-0.5">ÚLTIMA</span>
+                                                    <span className="text-[9px] font-mono text-gray-200 font-bold">{formatTime(pilot.lastLap)}</span>
                                                 </div>
                                                 <div className="flex flex-col items-center border-r border-white/5">
                                                     <span className="text-[6px] uppercase font-bold tracking-wider mb-0.5" style={{ color: `${neonColor}b3` }}>MEJOR</span>
@@ -1243,14 +1247,11 @@
                                     );
                                 })}
                             </div>
-                            <div className="bg-black/40 px-2 py-1 text-[6px] text-gray-600 text-center font-mono uppercase tracking-widest">
-                                REAL TIME TELEMETRY SYSTEM v2.1
-                            </div>
                         </div>
                     </div>
                     
                     <div className="flex-1 flex flex-col items-center mx-2 -mt-4 pointer-events-auto">
-                        <div className="flex gap-4 items-end mb-1">
+                        <div className="flex gap-3 items-end mb-1.5">
                             <DrivingStyleSelector profile={throttleProfile} setProfile={setThrottleProfile} showDunlop={showDunlop} setShowDunlop={setShowDunlop} showFences={showFences} setShowFences={setShowFences} />
                             <AiLevelSelector aiLevel={aiLevel} setAiLevel={setAiLevel} />
                             <TreeToggle showTrees={showTrees} setShowTrees={setShowTrees} />
@@ -1258,29 +1259,29 @@
                             <CameraSelector mode={cameraMode} setMode={setCameraMode} />
                         </div>
                         
-                        {/* SEMÁFORO Y CRONÓMETRO COMBINADOS (Minimalista) */}
+                        {/* SEMÁFORO Y CRONÓMETRO COMBINADOS */}
                         <div className="flex items-center gap-4 mt-1 mac-dock px-5 py-2.5">
                             <div className="flex gap-2.5">
                                 {[1, 2, 3, 4, 5].map(n => { 
                                     const isRed = raceState === 'countdown' && activeLights >= n; 
                                     const isGreen = raceState === 'racing'; 
-                                    let bg = 'bg-[#111]'; 
-                                    let shadow = 'border-gray-800 opacity-50'; 
+                                    let bg = 'bg-black/50'; 
+                                    let shadow = 'border-white/15 opacity-50'; 
                                     if (isGreen) { 
-                                        bg = 'bg-[#39ff14]'; 
-                                        shadow = 'shadow-[0_0_15px_#39ff14] border-[#39ff14] scale-110 opacity-100'; 
+                                        bg = 'bg-[#30d158]'; 
+                                        shadow = 'shadow-[0_0_15px_#30d158] border-[#30d158] scale-110 opacity-100'; 
                                     } else if (isRed) { 
-                                        bg = 'bg-[#ff0000]'; 
-                                        shadow = 'shadow-[0_0_15px_#ff0000] border-[#ff0000] scale-110 opacity-100'; 
+                                        bg = 'bg-[#ff453a]'; 
+                                        shadow = 'shadow-[0_0_15px_#ff453a] border-[#ff453a] scale-110 opacity-100'; 
                                     } 
-                                    return <div key={n} className={`w-6 h-6 rounded-full border-2 ${bg} ${shadow} transition-all duration-100`}></div> 
+                                    return <div key={n} className={`w-5 h-5 rounded-full border ${bg} ${shadow} transition-all duration-100`}></div> 
                                 })}
                             </div>
                             
-                            <div className="w-px h-8 bg-gray-700"></div>
+                            <div className="w-px h-7 bg-white/15"></div>
                             
-                            <div className="min-w-[150px]">
-                                <span className="text-white font-normal text-3xl tracking-widest drop-shadow-[0_0_8px_rgba(57,255,20,0.5)] font-timer tabular-nums text-center w-full block leading-none">{formatTime(elapsedTime)}</span>
+                            <div className="min-w-[140px]">
+                                <span className="text-white font-normal text-2xl tracking-widest font-timer tabular-nums text-center w-full block leading-none">{formatTime(elapsedTime)}</span>
                             </div>
                         </div>
                     </div>
@@ -1290,6 +1291,19 @@
                     </div>
                 </div>
             );
+        });
+
+        const LiveTimer = memo(({ raceState, paused, getElapsedMs, formatFn, className }) => {
+            const [display, setDisplay] = useState(() => formatFn(getElapsedMs()));
+            useEffect(() => {
+                setDisplay(formatFn(getElapsedMs()));
+                if (paused || (raceState !== 'racing' && raceState !== 'idle')) return;
+                const id = setInterval(() => {
+                    setDisplay(formatFn(getElapsedMs()));
+                }, 60);
+                return () => clearInterval(id);
+            }, [raceState, paused, getElapsedMs, formatFn]);
+            return <span className={className}>{display}</span>;
         });
 
         const DigitalDashboard = memo(({ telemetry, carSetups, raceState, activeLights, elapsedTime, targetLaps, aiLevel, setAiLevel, throttleProfile, setThrottleProfile, showTrees, setShowTrees, numCars, showGarage, setShowGarage, cameraMode, setCameraMode, showDunlop, setShowDunlop, showFences, setShowFences }) => {
@@ -1307,23 +1321,21 @@
                 const borderColor = setup.color || '#39ff14';
                 
                 return (
-                    <div key={data.id} className="w-[175px] mac-window overflow-hidden animate-in">
-                        <div className="mac-titlebar px-2.5 py-1.5 flex justify-between items-center">
-                            <div className="flex items-center gap-1.5">
-                                <span className="w-2 h-2 rounded-full" style={{backgroundColor: borderColor}}></span>
-                                <h2 className="font-bold text-[8px] tracking-wider uppercase text-white/90 leading-none">{t('telemetry')}</h2>
+                    <div key={data.id} className="w-[175px] mac-window overflow-hidden animate-in" style={{borderColor: borderColor}}>
+                        <div className="text-black px-2 py-1 flex justify-between items-center" style={{backgroundColor: borderColor}}>
+                            <div className="flex items-center gap-1">
+                                <Activity size={10} className="animate-pulse"/>
+                                <h2 className="font-black text-[7px] tracking-[0.2em] uppercase leading-none">{t('telemetry')}</h2>
                             </div>
-                            <span className="font-mono font-bold text-[7px] text-black px-1.5 py-0.5 rounded leading-none" style={{backgroundColor: borderColor}}>P{data.position}</span>
+                            <span className="font-mono font-bold text-[7px] bg-black/20 px-1.5 py-0.5 rounded leading-none">P{data.position}</span>
                         </div>
                         
                         <div className="p-2 grid grid-cols-2 gap-2 relative">
-                            <div className="absolute inset-0 opacity-10" style={{backgroundImage: `linear-gradient(transparent 8px, ${borderColor} 1px), linear-gradient(90deg, transparent 8px, ${borderColor} 1px)`, backgroundSize: '16px 16px'}}></div>
-                            
                             <div className="col-span-2 flex items-end justify-between border-b pb-1.5 relative z-10" style={{borderColor: `${borderColor}40`}}>
                                 <div>
                                     <span className="text-[6px] font-bold uppercase block tracking-wider leading-none mb-1" style={{color: borderColor, opacity: 0.8}}>{t('speed')}</span>
                                     <div className="flex items-baseline leading-none">
-                                        <span className="font-digital text-xl text-white drop-shadow-[0_0_3px_rgba(255,255,255,0.5)] leading-none">{data.speed}</span>
+                                        <span className="font-digital text-xl text-white leading-none">{data.speed}</span>
                                         <span className="text-[6px] font-bold ml-1 leading-none" style={{color: borderColor}}>Km/h</span>
                                     </div>
                                 </div>
@@ -1343,15 +1355,13 @@
                                     <div className="flex gap-[1px]">
                                         {[...Array(10)].map((_, i) => {
                                             const isActive = data.fuel > (i * 10);
-                                            let color = '#39ff14'; // Verde neón (lleno)
-                                            if (i < 2) color = '#ef4444'; // Rojo (0-20%)
-                                            else if (i < 4) color = '#facc15'; // Amarillo (20-40%)
+                                            let color = '#30d158';
+                                            if (i < 2) color = '#ff453a';
+                                            else if (i < 4) color = '#ffd60a';
                                             
                                             return (
                                                 <div key={i} className="w-[3px] h-[6px] rounded-[1px] transition-all duration-300" style={{
                                                     backgroundColor: isActive ? color : '#111827',
-                                                    boxShadow: isActive ? `0 0 2px ${color}90` : 'inset 0 0 1px rgba(0,0,0,0.8)',
-                                                    border: '1px solid rgba(255,255,255,0.05)',
                                                     opacity: isActive ? 1 : 0.6
                                                 }}></div>
                                             );
@@ -1362,18 +1372,18 @@
                             
                             <div className="text-right space-y-1 relative z-10 flex flex-col justify-center">
                                 <div>
-                                    <span className="text-[5px] text-gray-500 block uppercase font-bold leading-none mb-1">{t('lastLap')}</span>
+                                    <span className="text-[5px] text-gray-400 block uppercase font-bold leading-none mb-1">{t('lastLap')}</span>
                                     <span className="font-digital text-[11px] text-white leading-none block">{data.lastLap > 0 ? formatTime(data.lastLap) : '--:--.---'}</span>
                                 </div>
                                 <div>
                                     <span className="text-[5px] block uppercase font-bold leading-none mb-1 mt-1.5" style={{color: borderColor, opacity: 0.8}}>{t('bestLap')}</span>
-                                    <span className="font-digital text-[11px] drop-shadow-[0_0_3px_rgba(255,255,255,0.2)] leading-none block" style={{color: borderColor}}>{data.bestLap > 0 && data.bestLap !== Infinity ? formatTime(data.bestLap) : '--:--.---'}</span>
+                                    <span className="font-digital text-[11px] leading-none block" style={{color: borderColor}}>{data.bestLap > 0 && data.bestLap !== Infinity ? formatTime(data.bestLap) : '--:--.---'}</span>
                                 </div>
                             </div>
                         </div>
-                        <div className="bg-black/40 px-2 py-1 border-t border-gray-800 flex justify-between items-center">
+                        <div className="bg-black/40 px-2 py-1 border-t border-white/10 flex justify-between items-center">
                              <span className="text-[7px] font-black uppercase text-white tracking-widest truncate leading-none">{setup.name.startsWith('PILOTO ') ? setup.name.replace('PILOTO', t('pilot')) : setup.name}</span>
-                             <span className="text-[6px] text-gray-500 font-mono shrink-0 ml-1 leading-none">ID: {data.id}</span>
+                             <span className="text-[6px] text-gray-400 font-mono shrink-0 ml-1 leading-none">ID: {data.id}</span>
                         </div>
                     </div>
                 );
@@ -1381,7 +1391,7 @@
 
             return (
                 <div className="absolute top-0 left-0 w-full h-full pointer-events-none flex justify-between p-6 z-50 items-start pt-10">
-                    {/* IZQUIERDA: PANELES COMPACTOS Y DETALLADOS (AL REVÉS) */}
+                    {/* IZQUIERDA: PANELES COMPACTOS Y DETALLADOS */}
                     <div className="flex flex-col gap-2 animate-in slide-in-left duration-700 pointer-events-auto max-h-[85vh] overflow-y-auto hide-scrollbar pb-20">
                         <div className={`grid gap-2 ${numCars > 4 ? 'grid-cols-2 w-[360px]' : 'grid-cols-1 w-[175px]'}`}>
                             {activeTelemetry.sort((a,b) => a.id - b.id).map(tData => renderDigitalPanel(tData, carSetups[tData.id]))}
@@ -1390,7 +1400,7 @@
 
                     {/* CENTRO: SEMÁFORO Y CONTROLES */}
                     <div className="flex-1 flex flex-col items-center mx-2 -mt-4 pointer-events-auto">
-                        <div className="flex gap-4 items-end mb-1">
+                        <div className="flex gap-3 items-end mb-1.5">
                             <DrivingStyleSelector profile={throttleProfile} setProfile={setThrottleProfile} showDunlop={showDunlop} setShowDunlop={setShowDunlop} showFences={showFences} setShowFences={setShowFences} />
                             <AiLevelSelector aiLevel={aiLevel} setAiLevel={setAiLevel} />
                             <TreeToggle showTrees={showTrees} setShowTrees={setShowTrees} />
@@ -1403,16 +1413,16 @@
                                 {[1, 2, 3, 4, 5].map(n => { 
                                     const isRed = raceState === 'countdown' && activeLights >= n; 
                                     const isGreen = raceState === 'racing'; 
-                                    let bg = 'bg-[#111]'; 
-                                    let shadow = 'border-gray-800 opacity-50'; 
-                                    if (isGreen) { bg = 'bg-[#39ff14]'; shadow = 'shadow-[0_0_15px_#39ff14] border-[#39ff14] scale-110 opacity-100'; } 
-                                    else if (isRed) { bg = 'bg-[#ff0000]'; shadow = 'shadow-[0_0_15px_#ff0000] border-[#ff0000] scale-110 opacity-100'; } 
-                                    return <div key={n} className={`w-6 h-6 rounded-full border-2 ${bg} ${shadow} transition-all duration-100`}></div> 
+                                    let bg = 'bg-black/50'; 
+                                    let shadow = 'border-white/15 opacity-50'; 
+                                    if (isGreen) { bg = 'bg-[#30d158]'; shadow = 'shadow-[0_0_15px_#30d158] border-[#30d158] scale-110 opacity-100'; } 
+                                    else if (isRed) { bg = 'bg-[#ff453a]'; shadow = 'shadow-[0_0_15px_#ff453a] border-[#ff453a] scale-110 opacity-100'; } 
+                                    return <div key={n} className={`w-5 h-5 rounded-full border ${bg} ${shadow} transition-all duration-100`}></div> 
                                 })}
                             </div>
-                            <div className="w-px h-8 bg-gray-700"></div>
-                            <div className="min-w-[150px]">
-                                <span className="text-white font-normal text-3xl tracking-widest drop-shadow-[0_0_8px_rgba(57,255,20,0.5)] font-timer tabular-nums text-center w-full block leading-none">{formatTime(elapsedTime)}</span>
+                            <div className="w-px h-7 bg-white/15"></div>
+                            <div className="min-w-[140px]">
+                                <span className="text-white font-normal text-2xl tracking-widest font-timer tabular-nums text-center w-full block leading-none">{formatTime(elapsedTime)}</span>
                             </div>
                         </div>
                     </div>
@@ -1422,10 +1432,10 @@
                         <div className="w-72 mac-window overflow-hidden">
                             <div className="mac-titlebar px-3 py-2 flex justify-between items-center">
                                 <div className="flex items-center gap-2">
-                                    <Trophy size={13} className="text-[#0a84ff]"/>
-                                    <span className="text-xs font-bold text-white/90 tracking-wider uppercase">TIMING TOWER</span>
+                                    <Activity size={12} className="text-[#0a84ff]"/>
+                                    <span className="text-[10px] font-bold text-white tracking-widest uppercase">TIMING TOWER (DIGITAL)</span>
                                 </div>
-                                <span className="text-xs font-mono font-bold text-white bg-[#0a84ff] px-2 py-0.5 rounded-md">{isPractice ? t('freePractice') : `LAP ${leader ? Math.min(targetLaps, (targetLaps - leader.laps) + 1) : 0}/${targetLaps}`}</span>
+                                <span className="text-[10px] font-mono font-bold text-black bg-[#30d158] px-2 py-0.5 rounded">{isPractice ? t('freePractice') : `LAP ${leader ? Math.min(targetLaps, (targetLaps - leader.laps) + 1) : 0}/${targetLaps}`}</span>
                             </div>
                             
                             <div className="divide-y divide-white/10">
@@ -1439,31 +1449,31 @@
                                         <div key={pilot.id} className="flex flex-col px-3 py-2 transition-colors border-l-4 hover:bg-white/5 bg-black/20" style={{ borderLeftColor: config.color || '#666' }}>
                                             <div className="flex items-center justify-between mb-1.5">
                                                 <div className="flex items-center gap-2.5">
-                                                    <span className={`text-[12px] font-black w-6 h-6 flex items-center justify-center rounded-md shadow-md ${idx === 0 ? 'bg-[#39ff14] text-black shadow-[0_0_8px_#39ff14]' : (idx === 1 ? 'bg-gray-300 text-black shadow-[0_0_8px_rgba(209,213,219,0.5)]' : (idx === 2 ? 'bg-amber-600 text-black shadow-[0_0_8px_rgba(217,119,6,0.5)]' : 'text-gray-400 bg-gray-800'))}`}>
+                                                    <span className={`text-[12px] font-black w-6 h-6 flex items-center justify-center rounded-md shadow-md ${idx === 0 ? 'bg-[#30d158] text-black' : (idx === 1 ? 'bg-gray-300 text-black' : (idx === 2 ? 'bg-amber-600 text-black' : 'text-gray-400 bg-gray-800'))}`}>
                                                         {pilot.position}
                                                     </span>
                                                     <div className="flex flex-col">
                                                         <span className="font-bold text-[11px] text-white uppercase tracking-tight leading-none">{config.name.startsWith('PILOTO ') ? config.name.replace('PILOTO', t('pilot')) : config.name}</span>
-                                                        <span className="text-[7px] text-gray-500 font-mono mt-0.5">ID: {pilot.id} | FUEL: {pilot.fuel.toFixed(0)}%</span>
+                                                        <span className="text-[7px] text-gray-400 font-mono mt-0.5">ID: {pilot.id} | FUEL: {pilot.fuel.toFixed(0)}%</span>
                                                     </div>
                                                 </div>
                                                 <div className="text-right">
-                                                    <span className="block font-digital text-lg leading-none text-[#39ff14]">{lapsDone}</span>
-                                                    <span className="text-[7px] font-bold text-gray-500 uppercase tracking-wider">{t('laps')}</span>
+                                                    <span className="block font-digital text-lg leading-none text-[#30d158]">{lapsDone}</span>
+                                                    <span className="text-[7px] font-bold text-gray-400 uppercase tracking-wider">{t('laps')}</span>
                                                 </div>
                                             </div>
                                             <div className="grid grid-cols-3 gap-1 bg-black/40 rounded p-1.5 border border-white/5">
                                                 <div className="flex flex-col items-center border-r border-white/5">
-                                                    <span className="text-[6px] text-gray-500 uppercase font-bold tracking-wider mb-0.5">ÚLTIMA</span>
-                                                    <span className="text-[9px] font-mono text-gray-300 font-bold">{formatTime(pilot.lastLap)}</span>
+                                                    <span className="text-[6px] text-gray-400 uppercase font-bold tracking-wider mb-0.5">ÚLTIMA</span>
+                                                    <span className="text-[9px] font-mono text-gray-200 font-bold">{formatTime(pilot.lastLap)}</span>
                                                 </div>
                                                 <div className="flex flex-col items-center border-r border-white/5">
-                                                    <span className="text-[6px] text-[#39ff14]/70 uppercase font-bold tracking-wider mb-0.5">MEJOR</span>
+                                                    <span className="text-[6px] text-[#30d158]/80 uppercase font-bold tracking-wider mb-0.5">MEJOR</span>
                                                     <span className={`text-[9px] font-mono font-bold ${pilot.bestLap === leader.bestLap ? 'text-purple-400' : 'text-white'}`}>{formatTime(pilot.bestLap)}</span>
                                                 </div>
                                                 <div className="flex flex-col items-center">
-                                                    <span className="text-[6px] text-yellow-500/70 uppercase font-bold tracking-wider mb-0.5">GAP</span>
-                                                    <span className={`text-[9px] font-mono font-bold ${isLeader ? 'text-[#39ff14]' : 'text-yellow-500'}`}>{gap}</span>
+                                                    <span className="text-[6px] text-yellow-500/80 uppercase font-bold tracking-wider mb-0.5">GAP</span>
+                                                    <span className={`text-[9px] font-mono font-bold ${isLeader ? 'text-[#30d158]' : 'text-yellow-500'}`}>{gap}</span>
                                                 </div>
                                             </div>
                                         </div>
@@ -1527,17 +1537,15 @@
             const renderContent = (isPortal) => (
                 <div 
                     onClick={() => { if (!isExpanded && !isPortal) setIsExpanded(true); }}
-                    className={`flex flex-col rounded-sm overflow-hidden transition-all duration-300 group cursor-pointer ${isPortal ? 'relative scale-[1.5] border-2 border-[#39ff14] shadow-[0_0_50px_rgba(57,255,20,0.5)] bg-[#050a05] w-64 h-[21rem]' : 'w-full h-full border border-[#39ff14]/30 shadow-[0_0_20px_rgba(57,255,20,0.1)] bg-[#050a05]/90 backdrop-blur-md hover:border-[#39ff14]/80 hover:shadow-[0_0_30px_rgba(57,255,20,0.2)]'}`}
+                    className={`flex flex-col rounded-xl overflow-hidden transition-all duration-300 group cursor-pointer ${isPortal ? 'relative scale-[1.4] mac-window w-64 h-[21rem]' : 'w-full h-full border border-white/10 bg-black/40 hover:border-[#0a84ff]/70'}`}
                 >
-                    <div className="absolute top-0 right-0 w-3 h-3 border-t-2 border-r-2 border-[#39ff14] pointer-events-none"></div><div className="absolute bottom-0 left-0 w-3 h-3 border-b-2 border-l-2 border-[#39ff14] pointer-events-none"></div>
-                    
-                    <div className="p-2 border-b border-[#39ff14]/20 bg-[#39ff14]/5 flex justify-between items-center shrink-0 relative z-10">
-                        <div className="flex items-center gap-2"> <Zap className="text-[#39ff14]" size={14} /> <h2 className="text-[11px] font-black text-white tracking-wider uppercase">{t('motorPower')}</h2> </div>
-                        <div className="flex items-center gap-2">
-                            <button onClick={(e)=>{e.stopPropagation(); setIsAdding(true);}} className="px-2.5 py-1 bg-[#0a84ff] hover:bg-[#0070e0] text-white rounded-md flex items-center justify-center gap-1 transition-colors text-[10px] font-bold" title="Añadir Motor Personalizado"><Plus size={12}/> NUEVO</button>
-                            <div className="flex items-center gap-1"><div className="w-1.5 h-1.5 rounded-full bg-[#39ff14] animate-pulse"></div><span className="text-[10px] text-[#39ff14] font-mono font-bold">C{selectedCarId}</span></div>
-                            <button onClick={(e) => { e.stopPropagation(); setIsExpanded(!isExpanded); }} className={`p-1.5 rounded-md transition-colors ${isExpanded ? 'bg-red-500 hover:bg-red-400 text-white' : 'bg-white/10 hover:bg-[#0a84ff] text-gray-200 hover:text-white'}`} title="Zoom">
-                                {isExpanded ? <Minimize size={12} /> : <Maximize size={12} />}
+                    <div className="p-2 border-b border-white/10 bg-white/5 flex justify-between items-center shrink-0 relative z-10">
+                        <div className="flex items-center gap-2"> <Zap className="text-[#0a84ff]" size={14} /> <h2 className="text-[10px] font-bold text-white tracking-wider uppercase">{t('motorPower')}</h2> </div>
+                        <div className="flex items-center gap-1.5">
+                            <button onClick={(e)=>{e.stopPropagation(); setIsAdding(true);}} className="px-2 py-1 bg-[#0a84ff]/20 hover:bg-[#0a84ff] text-[#0a84ff] hover:text-white rounded-md flex items-center justify-center gap-1 transition-colors text-[9px] font-bold" title="Añadir Motor Personalizado"><Plus size={10}/> NUEVO</button>
+                            <span className="text-[9px] text-gray-300 font-mono">C{selectedCarId}</span>
+                            <button onClick={(e) => { e.stopPropagation(); setIsExpanded(!isExpanded); }} className={`p-1 rounded-md transition-colors ${isExpanded ? 'bg-[#ff453a] text-white' : 'bg-white/10 hover:bg-[#0a84ff] text-gray-300 hover:text-white'}`} title="Zoom">
+                                {isExpanded ? <Minimize size={11} /> : <Maximize size={11} />}
                             </button>
                         </div>
                     </div>
@@ -1545,18 +1553,18 @@
                     <div className="flex-1 overflow-y-auto p-2 space-y-3 workshop-scroll relative z-10" onWheel={(e)=>e.stopPropagation()} onTouchMove={(e)=>e.stopPropagation()}>
                         {Object.entries(motors).map(([brand, list]) => (
                             <div key={brand}>
-                                <div className="flex items-center gap-2 mb-1.5 pl-1"><div className="h-px w-2 bg-[#39ff14]/50"></div><h3 className="text-[9px] font-bold text-[#39ff14] uppercase tracking-wider">{brand}</h3><div className="h-px flex-1 bg-gradient-to-r from-[#39ff14]/30 to-transparent"></div></div>
+                                <div className="flex items-center gap-2 mb-1.5 pl-1"><h3 className="text-[9px] font-bold text-[#0a84ff] uppercase tracking-wider">{brand}</h3><div className="h-px flex-1 bg-white/10"></div></div>
                                 <div className="space-y-1">{list.map((motor, idx) => { 
                                     const isSelected = currentConfig.motorName === motor.name || currentConfig.motorName === motor.label; 
                                     return (
-                                        <div key={idx} onClick={(e) => { e.stopPropagation(); onUpdate('motor', motor); setIsExpanded(false); }} className={`rounded-sm p-1.5 flex gap-2 transition-all group/item items-center cursor-pointer border relative ${isSelected ? 'bg-[#39ff14]/20 border-[#39ff14] shadow-[0_0_10px_#39ff14]' : 'bg-black/40 border-[#39ff14]/10 hover:bg-[#39ff14]/10 hover:border-[#39ff14]/40'}`}>
+                                        <div key={idx} onClick={(e) => { e.stopPropagation(); onUpdate('motor', motor); setIsExpanded(false); }} className={`rounded-lg p-1.5 flex gap-2 transition-all group/item items-center cursor-pointer border relative ${isSelected ? 'bg-[#0a84ff]/25 border-[#0a84ff]' : 'bg-black/40 border-white/10 hover:bg-white/10'}`}>
                                             <div className="w-10 h-6 shrink-0"><MotorSVG type={motor.type} color={motor.color} label={motor.label} /></div>
                                             <div className="flex-1 min-w-0 pl-1">
-                                                <div className="flex justify-between items-baseline"><h4 className={`font-bold text-[9px] truncate transition-colors pr-4 ${isSelected ? 'text-white' : 'text-gray-300 group-hover/item:text-white'}`}>{motor.name || motor.label}</h4></div>
-                                                <div className="flex justify-between text-[7px] text-gray-500 mt-0.5"><span className="text-[#39ff14]">{motor.rpm} rpm</span><span>{motor.torque} g/cm</span></div>
+                                                <div className="flex justify-between items-baseline"><h4 className={`font-bold text-[10px] truncate transition-colors pr-4 ${isSelected ? 'text-white' : 'text-gray-200 group-hover/item:text-white'}`}>{motor.name || motor.label}</h4></div>
+                                                <div className="flex justify-between text-[8px] text-gray-400 mt-0.5"><span className="text-[#30d158]">{motor.rpm} rpm</span><span>{motor.torque} g/cm</span></div>
                                             </div>
                                             {brand === 'CUSTOM (USER)' && (
-                                                <button onClick={(e) => handleDelete(e, idx)} className="absolute top-1 right-1 opacity-0 group-hover/item:opacity-100 text-red-500 hover:bg-red-500 hover:text-white rounded p-0.5 transition-all"><X size={10}/></button>
+                                                <button onClick={(e) => handleDelete(e, idx)} className="absolute top-1 right-1 opacity-0 group-hover/item:opacity-100 text-red-400 hover:bg-red-500 hover:text-white rounded p-0.5 transition-all"><X size={10}/></button>
                                             )}
                                         </div>
                                     ); 
@@ -1583,17 +1591,17 @@
 
                     {isAdding && ReactDOM.createPortal(
                         <div className="fixed inset-0 z-[10005] bg-black/80 backdrop-blur-sm flex items-center justify-center animate-in fade-in" onClick={(e) => { e.stopPropagation(); setIsAdding(false); }}>
-                            <div className="bg-[#050a05] border-2 border-[#39ff14] rounded-xl p-6 w-80 shadow-[0_0_50px_rgba(57,255,20,0.4)]" onClick={e => e.stopPropagation()}>
-                                <h3 className="text-sm font-black text-[#39ff14] uppercase mb-4 border-b border-[#39ff14]/30 pb-2 tracking-widest">NUEVO MOTOR</h3>
+                            <div className="mac-window p-6 w-80" onClick={e => e.stopPropagation()}>
+                                <h3 className="text-sm font-bold text-white uppercase mb-4 border-b border-white/15 pb-2 tracking-wider">NUEVO MOTOR</h3>
                                 <div className="space-y-4">
-                                    <div><label className="text-xs text-gray-400 font-bold tracking-wider">NOMBRE</label><input type="text" maxLength="15" value={newForm.name} onChange={e=>setNewForm({...newForm, name: e.target.value})} className="w-full bg-black border border-gray-600 rounded px-3 py-2 text-sm text-white focus:border-[#39ff14] outline-none mt-1" /></div>
-                                    <div><label className="text-xs text-gray-400 font-bold tracking-wider">RPM</label><input type="number" step="1000" value={newForm.rpm} onChange={e=>setNewForm({...newForm, rpm: e.target.value})} className="w-full bg-black border border-gray-600 rounded px-3 py-2 text-sm text-white focus:border-[#39ff14] outline-none mt-1" /></div>
-                                    <div><label className="text-xs text-gray-400 font-bold tracking-wider">TORQUE (g/cm)</label><input type="number" step="10" value={newForm.torque} onChange={e=>setNewForm({...newForm, torque: e.target.value})} className="w-full bg-black border border-gray-600 rounded px-3 py-2 text-sm text-white focus:border-[#39ff14] outline-none mt-1" /></div>
-                                    <div><label className="text-xs text-gray-400 font-bold tracking-wider">TIPO</label><select value={newForm.type} onChange={e=>setNewForm({...newForm, type: e.target.value})} className="w-full bg-black border border-gray-600 rounded px-3 py-2 text-sm text-white focus:border-[#39ff14] outline-none mt-1"><option>Long Can</option><option>Short Can</option><option>Flat</option></select></div>
+                                    <div><label className="text-xs text-gray-300 font-bold tracking-wider">NOMBRE</label><input type="text" maxLength="15" value={newForm.name} onChange={e=>setNewForm({...newForm, name: e.target.value})} className="w-full bg-black/60 border border-white/20 rounded-lg px-3 py-2 text-sm text-white focus:border-[#0a84ff] outline-none mt-1" /></div>
+                                    <div><label className="text-xs text-gray-300 font-bold tracking-wider">RPM</label><input type="number" step="1000" value={newForm.rpm} onChange={e=>setNewForm({...newForm, rpm: e.target.value})} className="w-full bg-black/60 border border-white/20 rounded-lg px-3 py-2 text-sm text-white focus:border-[#0a84ff] outline-none mt-1" /></div>
+                                    <div><label className="text-xs text-gray-300 font-bold tracking-wider">TORQUE (g/cm)</label><input type="number" step="10" value={newForm.torque} onChange={e=>setNewForm({...newForm, torque: e.target.value})} className="w-full bg-black/60 border border-white/20 rounded-lg px-3 py-2 text-sm text-white focus:border-[#0a84ff] outline-none mt-1" /></div>
+                                    <div><label className="text-xs text-gray-300 font-bold tracking-wider">TIPO</label><select value={newForm.type} onChange={e=>setNewForm({...newForm, type: e.target.value})} className="w-full bg-black/60 border border-white/20 rounded-lg px-3 py-2 text-sm text-white focus:border-[#0a84ff] outline-none mt-1"><option>Long Can</option><option>Short Can</option><option>Flat</option></select></div>
                                 </div>
-                                <div className="flex gap-3 mt-6 pt-4 border-t border-gray-800">
-                                    <button onClick={(e) => { e.stopPropagation(); setIsAdding(false); }} className="flex-1 py-2 rounded-lg bg-gray-800 text-gray-300 text-xs font-bold hover:bg-gray-700 transition">CANCELAR</button>
-                                    <button onClick={(e) => handleAdd(e)} className="flex-1 py-2 rounded-lg bg-[#39ff14] text-black text-xs font-black hover:bg-white transition">GUARDAR</button>
+                                <div className="flex gap-3 mt-6 pt-4 border-t border-white/10">
+                                    <button onClick={(e) => { e.stopPropagation(); setIsAdding(false); }} className="flex-1 py-2 rounded-lg bg-white/10 text-gray-200 text-xs font-bold hover:bg-white/20 transition">CANCELAR</button>
+                                    <button onClick={(e) => handleAdd(e)} className="flex-1 py-2 rounded-lg bg-[#0a84ff] text-white text-xs font-bold hover:brightness-110 transition">GUARDAR</button>
                                 </div>
                             </div>
                         </div>,
@@ -1653,17 +1661,15 @@
             const renderContent = (isPortal) => (
                 <div 
                     onClick={() => { if (!isExpanded && !isPortal) setIsExpanded(true); }}
-                    className={`flex flex-col rounded-sm overflow-hidden transition-all duration-300 group cursor-pointer ${isPortal ? 'relative scale-[1.5] border-2 border-[#39ff14] shadow-[0_0_50px_rgba(57,255,20,0.5)] bg-[#050a05] w-64 h-[21rem]' : 'w-full h-full border border-[#39ff14]/30 shadow-[0_0_20px_rgba(57,255,20,0.1)] bg-[#050a05]/90 backdrop-blur-md hover:border-[#39ff14]/80 hover:shadow-[0_0_30px_rgba(57,255,20,0.2)]'}`}
+                    className={`flex flex-col rounded-xl overflow-hidden transition-all duration-300 group cursor-pointer ${isPortal ? 'relative scale-[1.4] mac-window w-64 h-[21rem]' : 'w-full h-full border border-white/10 bg-black/40 hover:border-[#0a84ff]/70'}`}
                 >
-                    <div className="absolute top-0 left-0 w-2 h-2 border-t-2 border-l-2 border-[#39ff14] pointer-events-none"></div><div className="absolute top-0 right-0 w-2 h-2 border-t-2 border-r-2 border-[#39ff14] pointer-events-none"></div><div className="absolute bottom-0 left-0 w-2 h-2 border-b-2 border-l-2 border-[#39ff14] pointer-events-none"></div><div className="absolute bottom-0 right-0 w-2 h-2 border-b-2 border-r-2 border-[#39ff14] pointer-events-none"></div><div className="absolute inset-0 opacity-5 pointer-events-none" style={{backgroundImage: 'linear-gradient(#39ff14 1px, transparent 1px), linear-gradient(90deg, #39ff14 1px, transparent 1px)', backgroundSize: '20px 20px'}}></div>
-                    
-                    <div className="p-2 border-b border-[#39ff14]/20 bg-[#39ff14]/5 flex justify-between items-center shrink-0 relative z-10">
-                        <div className="flex items-center gap-2"> <RotateCw className="text-[#39ff14]" size={14} /> <h2 className="text-[11px] font-black text-white tracking-wider uppercase">{t('compounds')}</h2> </div>
-                        <div className="flex items-center gap-2">
-                            <button onClick={(e)=>{e.stopPropagation(); setIsAdding(true);}} className="px-2.5 py-1 bg-[#0a84ff] hover:bg-[#0070e0] text-white rounded-md flex items-center justify-center gap-1 transition-colors text-[10px] font-bold" title="Añadir Neumático Personalizado"><Plus size={12}/> NUEVO</button>
-                            <div className="flex items-center gap-1"><div className="w-1.5 h-1.5 rounded-full bg-[#39ff14] animate-pulse"></div><span className="text-[10px] text-[#39ff14] font-mono font-bold">C{selectedCarId}</span></div>
-                            <button onClick={(e) => { e.stopPropagation(); setIsExpanded(!isExpanded); }} className={`p-1.5 rounded-md transition-colors ${isExpanded ? 'bg-red-500 hover:bg-red-400 text-white' : 'bg-white/10 hover:bg-[#0a84ff] text-gray-200 hover:text-white'}`} title="Zoom">
-                                {isExpanded ? <Minimize size={12} /> : <Maximize size={12} />}
+                    <div className="p-2 border-b border-white/10 bg-white/5 flex justify-between items-center shrink-0 relative z-10">
+                        <div className="flex items-center gap-2"> <RotateCw className="text-[#0a84ff]" size={14} /> <h2 className="text-[10px] font-bold text-white tracking-wider uppercase">{t('compounds')}</h2> </div>
+                        <div className="flex items-center gap-1.5">
+                            <button onClick={(e)=>{e.stopPropagation(); setIsAdding(true);}} className="px-2 py-1 bg-[#0a84ff]/20 hover:bg-[#0a84ff] text-[#0a84ff] hover:text-white rounded-md flex items-center justify-center gap-1 transition-colors text-[9px] font-bold" title="Añadir Neumático Personalizado"><Plus size={10}/> NUEVO</button>
+                            <span className="text-[9px] text-gray-300 font-mono">C{selectedCarId}</span>
+                            <button onClick={(e) => { e.stopPropagation(); setIsExpanded(!isExpanded); }} className={`p-1 rounded-md transition-colors ${isExpanded ? 'bg-[#ff453a] text-white' : 'bg-white/10 hover:bg-[#0a84ff] text-gray-300 hover:text-white'}`} title="Zoom">
+                                {isExpanded ? <Minimize size={11} /> : <Maximize size={11} />}
                             </button>
                         </div>
                     </div>
@@ -1671,21 +1677,21 @@
                     <div className="flex-1 overflow-y-auto p-2 space-y-3 workshop-scroll relative z-10" onWheel={(e)=>e.stopPropagation()} onTouchMove={(e)=>e.stopPropagation()}>
                         {Object.entries(tires).map(([brand, list]) => (
                             <div key={brand}>
-                                <div className="flex items-center gap-2 mb-1.5 pl-1"><div className="h-px w-2 bg-[#39ff14]/50"></div><h3 className="text-[9px] font-bold text-[#39ff14] uppercase tracking-wider">{brand}</h3><div className="h-px flex-1 bg-gradient-to-r from-[#39ff14]/30 to-transparent"></div></div>
+                                <div className="flex items-center gap-2 mb-1.5 pl-1"><h3 className="text-[9px] font-bold text-[#0a84ff] uppercase tracking-wider">{brand}</h3><div className="h-px flex-1 bg-white/10"></div></div>
                                 <div className="space-y-1">{list.map((tire, idx) => { 
                                     const isSelected = currentConfig.tireName === tire.name || currentConfig.tireName === tire.label; 
                                     return (
-                                        <div key={idx} onClick={(e) => { e.stopPropagation(); onUpdate('tire', tire); setIsExpanded(false); }} className={`rounded-sm p-1.5 flex gap-2 transition-all group/item items-center cursor-pointer border relative ${isSelected ? 'bg-[#39ff14]/20 border-[#39ff14] shadow-[0_0_10px_#39ff14]' : 'bg-black/40 border-[#39ff14]/10 hover:bg-[#39ff14]/10 hover:border-[#39ff14]/40'}`}>
+                                        <div key={idx} onClick={(e) => { e.stopPropagation(); onUpdate('tire', tire); setIsExpanded(false); }} className={`rounded-lg p-1.5 flex gap-2 transition-all group/item items-center cursor-pointer border relative ${isSelected ? 'bg-[#0a84ff]/25 border-[#0a84ff]' : 'bg-black/40 border-white/10 hover:bg-white/10'}`}>
                                             <div className="w-8 h-8 shrink-0 flex items-center justify-center opacity-90 group-hover/item:opacity-100 transition-opacity"><TireSVG type={tire.type} rimColor={tire.color} label={tire.label} compoundColor={tire.text} /></div>
                                             <div className="flex-1 min-w-0 pl-1">
-                                                <div className="flex justify-between items-baseline"><h4 className={`font-bold text-[9px] truncate transition-colors pr-4 ${isSelected ? 'text-white' : 'text-gray-300 group-hover/item:text-white'}`}>{tire.name}</h4><span className="text-[7px] text-[#39ff14]/60 font-mono">{tire.type === 'Rain' ? 'Lluvia' : tire.type}</span></div>
+                                                <div className="flex justify-between items-baseline"><h4 className={`font-bold text-[10px] truncate transition-colors pr-4 ${isSelected ? 'text-white' : 'text-gray-200 group-hover/item:text-white'}`}>{tire.name}</h4><span className="text-[7px] text-gray-400 font-mono">{tire.type === 'Rain' ? 'Lluvia' : tire.type}</span></div>
                                                 <div className="flex flex-col gap-0.5 mt-0.5">
-                                                    <div className="flex justify-between text-[7px] text-gray-500"><span>{tire.compound}</span><span className="text-[#39ff14]">{tire.grip}% Grip</span></div>
-                                                    <div className="h-1 w-full bg-gray-800 rounded-full overflow-hidden"><div className="h-full bg-gradient-to-r from-gray-600 to-[#39ff14]" style={{width: `${tire.grip}%`}}></div></div>
+                                                    <div className="flex justify-between text-[8px] text-gray-400"><span>{tire.compound}</span><span className="text-[#30d158]">{tire.grip}% Grip</span></div>
+                                                    <div className="h-1 w-full bg-gray-800 rounded-full overflow-hidden"><div className="h-full bg-gradient-to-r from-[#0a84ff] to-[#30d158]" style={{width: `${tire.grip}%`}}></div></div>
                                                 </div>
                                             </div>
                                             {brand === 'CUSTOM (USER)' && (
-                                                <button onClick={(e) => handleDelete(e, idx)} className="absolute top-1 right-1 opacity-0 group-hover/item:opacity-100 text-red-500 hover:bg-red-500 hover:text-white rounded p-0.5 transition-all"><X size={10}/></button>
+                                                <button onClick={(e) => handleDelete(e, idx)} className="absolute top-1 right-1 opacity-0 group-hover/item:opacity-100 text-red-400 hover:bg-red-500 hover:text-white rounded p-0.5 transition-all"><X size={10}/></button>
                                             )}
                                         </div>
                                     ); 
@@ -1712,16 +1718,16 @@
 
                     {isAdding && ReactDOM.createPortal(
                         <div className="fixed inset-0 z-[10005] bg-black/80 backdrop-blur-sm flex items-center justify-center animate-in fade-in" onClick={(e) => { e.stopPropagation(); setIsAdding(false); }}>
-                            <div className="bg-[#050a05] border-2 border-[#39ff14] rounded-xl p-6 w-80 shadow-[0_0_50px_rgba(57,255,20,0.4)]" onClick={e => e.stopPropagation()}>
-                                <h3 className="text-sm font-black text-[#39ff14] uppercase mb-4 border-b border-[#39ff14]/30 pb-2 tracking-widest">NUEVO NEUMÁTICO</h3>
+                            <div className="mac-window p-6 w-80" onClick={e => e.stopPropagation()}>
+                                <h3 className="text-sm font-bold text-white uppercase mb-4 border-b border-white/15 pb-2 tracking-wider">NUEVO NEUMÁTICO</h3>
                                 <div className="space-y-4">
-                                    <div><label className="text-xs text-gray-400 font-bold tracking-wider">NOMBRE</label><input type="text" maxLength="15" value={newForm.name} onChange={e=>setNewForm({...newForm, name: e.target.value})} className="w-full bg-black border border-gray-600 rounded px-3 py-2 text-sm text-white focus:border-[#39ff14] outline-none mt-1" /></div>
-                                    <div><label className="text-xs text-gray-400 font-bold tracking-wider">GRIP (0-100%)</label><input type="number" min="0" max="100" value={newForm.grip} onChange={e=>setNewForm({...newForm, grip: e.target.value})} className="w-full bg-black border border-gray-600 rounded px-3 py-2 text-sm text-white focus:border-[#39ff14] outline-none mt-1" /></div>
-                                    <div><label className="text-xs text-gray-400 font-bold tracking-wider">TIPO</label><select value={newForm.type} onChange={e=>setNewForm({...newForm, type: e.target.value})} className="w-full bg-black border border-gray-600 rounded px-3 py-2 text-sm text-white focus:border-[#39ff14] outline-none mt-1"><option>Slick</option><option>Rain</option></select></div>
+                                    <div><label className="text-xs text-gray-300 font-bold tracking-wider">NOMBRE</label><input type="text" maxLength="15" value={newForm.name} onChange={e=>setNewForm({...newForm, name: e.target.value})} className="w-full bg-black/60 border border-white/20 rounded-lg px-3 py-2 text-sm text-white focus:border-[#0a84ff] outline-none mt-1" /></div>
+                                    <div><label className="text-xs text-gray-300 font-bold tracking-wider">GRIP (0-100%)</label><input type="number" min="0" max="100" value={newForm.grip} onChange={e=>setNewForm({...newForm, grip: e.target.value})} className="w-full bg-black/60 border border-white/20 rounded-lg px-3 py-2 text-sm text-white focus:border-[#0a84ff] outline-none mt-1" /></div>
+                                    <div><label className="text-xs text-gray-300 font-bold tracking-wider">TIPO</label><select value={newForm.type} onChange={e=>setNewForm({...newForm, type: e.target.value})} className="w-full bg-black/60 border border-white/20 rounded-lg px-3 py-2 text-sm text-white focus:border-[#0a84ff] outline-none mt-1"><option>Slick</option><option>Rain</option></select></div>
                                 </div>
-                                <div className="flex gap-3 mt-6 pt-4 border-t border-gray-800">
-                                    <button onClick={(e) => { e.stopPropagation(); setIsAdding(false); }} className="flex-1 py-2 rounded-lg bg-gray-800 text-gray-300 text-xs font-bold hover:bg-gray-700 transition">CANCELAR</button>
-                                    <button onClick={(e) => handleAdd(e)} className="flex-1 py-2 rounded-lg bg-[#39ff14] text-black text-xs font-black hover:bg-white transition">GUARDAR</button>
+                                <div className="flex gap-3 mt-6 pt-4 border-t border-white/10">
+                                    <button onClick={(e) => { e.stopPropagation(); setIsAdding(false); }} className="flex-1 py-2 rounded-lg bg-white/10 text-gray-200 text-xs font-bold hover:bg-white/20 transition">CANCELAR</button>
+                                    <button onClick={(e) => handleAdd(e)} className="flex-1 py-2 rounded-lg bg-[#0a84ff] text-white text-xs font-bold hover:brightness-110 transition">GUARDAR</button>
                                 </div>
                             </div>
                         </div>,
@@ -1770,16 +1776,14 @@
             const renderContent = (isPortal) => (
                 <div 
                     onClick={() => { if (!isExpanded && !isPortal) setIsExpanded(true); }}
-                    className={`flex flex-col rounded-sm overflow-hidden transition-all duration-300 group cursor-pointer ${isPortal ? 'relative scale-[1.5] border-2 border-[#39ff14] shadow-[0_0_50px_rgba(57,255,20,0.5)] bg-[#050a05] w-64 h-40' : 'w-full h-full border border-[#39ff14]/30 shadow-[0_0_20px_rgba(57,255,20,0.1)] bg-[#050a05]/90 backdrop-blur-md hover:border-[#39ff14]/80 hover:shadow-[0_0_30px_rgba(57,255,20,0.2)]'}`}
+                    className={`flex flex-col rounded-xl overflow-hidden transition-all duration-300 group cursor-pointer ${isPortal ? 'relative scale-[1.4] mac-window w-64 h-40' : 'w-full h-full border border-white/10 bg-black/40 hover:border-[#0a84ff]/70'}`}
                 >
-                    <div className="absolute top-0 right-0 w-3 h-3 border-t-2 border-r-2 border-[#39ff14] pointer-events-none"></div><div className="absolute bottom-0 left-0 w-3 h-3 border-b-2 border-l-2 border-[#39ff14] pointer-events-none"></div>
-                    
-                    <div className="p-2 border-b border-[#39ff14]/20 bg-[#39ff14]/5 flex justify-between items-center shrink-0">
-                        <div className="flex items-center gap-2"> <Settings className="text-[#39ff14]" size={14} /> <h2 className="text-[11px] font-black text-white tracking-wider uppercase">{t('gears')}</h2> </div>
-                        <div className="flex items-center gap-2">
-                            <button onClick={(e)=>{e.stopPropagation(); setIsAdding(true);}} className="px-2.5 py-1 bg-[#0a84ff] hover:bg-[#0070e0] text-white rounded-md flex items-center justify-center gap-1 transition-colors text-[10px] font-bold" title="Añadir Corona Personalizada"><Plus size={12}/> NUEVA</button>
-                            <button onClick={(e) => { e.stopPropagation(); setIsExpanded(!isExpanded); }} className={`p-1.5 rounded-md transition-colors ${isExpanded ? 'bg-red-500 hover:bg-red-400 text-white' : 'bg-white/10 hover:bg-[#0a84ff] text-gray-200 hover:text-white'}`} title="Zoom">
-                                {isExpanded ? <Minimize size={12} /> : <Maximize size={12} />}
+                    <div className="p-2 border-b border-white/10 bg-white/5 flex justify-between items-center shrink-0">
+                        <div className="flex items-center gap-2"> <Settings className="text-[#0a84ff]" size={14} /> <h2 className="text-[10px] font-bold text-white tracking-wider uppercase">{t('gears')}</h2> </div>
+                        <div className="flex items-center gap-1.5">
+                            <button onClick={(e)=>{e.stopPropagation(); setIsAdding(true);}} className="px-2 py-1 bg-[#0a84ff]/20 hover:bg-[#0a84ff] text-[#0a84ff] hover:text-white rounded-md flex items-center justify-center gap-1 transition-colors text-[9px] font-bold" title="Añadir Corona Personalizada"><Plus size={10}/> NUEVA</button>
+                            <button onClick={(e) => { e.stopPropagation(); setIsExpanded(!isExpanded); }} className={`p-1 rounded-md transition-colors ${isExpanded ? 'bg-[#ff453a] text-white' : 'bg-white/10 hover:bg-[#0a84ff] text-gray-300 hover:text-white'}`} title="Zoom">
+                                {isExpanded ? <Minimize size={11} /> : <Maximize size={11} />}
                             </button>
                         </div>
                     </div>
@@ -1787,14 +1791,14 @@
                     <div className="flex-1 overflow-y-auto p-2 space-y-3 workshop-scroll relative z-10" onWheel={(e)=>e.stopPropagation()} onTouchMove={(e)=>e.stopPropagation()}>
                         {Object.entries(gears).map(([brand, list]) => (
                             <div key={brand}>
-                                <div className="flex items-center gap-2 mb-1.5 pl-1"><div className="w-1 h-1 bg-[#39ff14] rounded-full"></div><h3 className="text-[9px] font-bold text-[#39ff14]/80 uppercase tracking-wide">{brand}</h3></div>
+                                <div className="flex items-center gap-2 mb-1.5 pl-1"><h3 className="text-[9px] font-bold text-[#0a84ff] uppercase tracking-wide">{brand}</h3></div>
                                 <div className="grid grid-cols-4 gap-2">
                                     {list.map((gear, idx) => { 
                                         const isSelected = currentConfig.gearTeeth === parseInt(gear.teeth); 
                                         return (
-                                            <div key={idx} onClick={(e) => { e.stopPropagation(); onUpdate('gear', gear); setIsExpanded(false); }} className={`flex flex-col items-center gap-1 group/gear cursor-pointer p-1 rounded transition-all border relative ${isSelected ? 'bg-[#39ff14]/20 border-[#39ff14] shadow-[0_0_10px_#39ff14]' : 'border-transparent hover:bg-[#39ff14]/10'}`} title={`${gear.teeth} - ${gear.type}`}>
+                                            <div key={idx} onClick={(e) => { e.stopPropagation(); onUpdate('gear', gear); setIsExpanded(false); }} className={`flex flex-col items-center gap-1 group/gear cursor-pointer p-1 rounded-lg transition-all border relative ${isSelected ? 'bg-[#0a84ff]/25 border-[#0a84ff]' : 'border-transparent hover:bg-white/10'}`} title={`${gear.teeth} - ${gear.type}`}>
                                                 <div className="w-10 h-10 transition-transform duration-300 group-hover/gear:scale-110"><GearSVG teeth={gear.teeth} color={gear.color} material={gear.type} /></div>
-                                                <div className={`text-[8px] font-mono transition-colors ${isSelected ? 'text-[#39ff14]' : 'text-gray-400 group-hover/gear:text-white'}`}>{gear.teeth}</div>
+                                                <div className={`text-[9px] font-mono transition-colors ${isSelected ? 'text-[#30d158] font-bold' : 'text-gray-300 group-hover/gear:text-white'}`}>{gear.teeth}</div>
                                                 {brand === 'CUSTOM (USER)' && (
                                                     <button onClick={(e) => handleDelete(e, idx)} className="absolute -top-1 -right-1 opacity-0 group-hover/gear:opacity-100 bg-red-500/80 hover:bg-red-500 text-white rounded p-0.5 transition-all"><X size={8}/></button>
                                                 )}
@@ -1824,19 +1828,19 @@
 
                     {isAdding && ReactDOM.createPortal(
                         <div className="fixed inset-0 z-[10005] bg-black/80 backdrop-blur-sm flex items-center justify-center animate-in fade-in" onClick={(e) => { e.stopPropagation(); setIsAdding(false); }}>
-                            <div className="bg-[#050a05] border-2 border-[#39ff14] rounded-xl p-6 w-80 shadow-[0_0_50px_rgba(57,255,20,0.4)]" onClick={e => e.stopPropagation()}>
-                                <h3 className="text-sm font-black text-[#39ff14] uppercase mb-4 border-b border-[#39ff14]/30 pb-2 tracking-widest">NUEVA CORONA</h3>
+                            <div className="mac-window p-6 w-80" onClick={e => e.stopPropagation()}>
+                                <h3 className="text-sm font-bold text-white uppercase mb-4 border-b border-white/15 pb-2 tracking-wider">NUEVA CORONA</h3>
                                 <div className="flex-1 flex flex-col justify-center gap-6">
-                                    <label className="text-xs text-gray-400 font-bold tracking-wider text-center">NÚMERO DE DIENTES</label>
+                                    <label className="text-xs text-gray-300 font-bold tracking-wider text-center">NÚMERO DE DIENTES</label>
                                     <div className="flex items-center justify-center gap-5">
-                                        <button onClick={(e)=> { e.stopPropagation(); setNewForm({...newForm, teeth: Math.max(10, newForm.teeth - 1)}); }} className="w-12 h-12 rounded-xl bg-gray-800 text-white flex items-center justify-center transition hover:bg-gray-700 active:scale-95"><Minus size={20}/></button>
-                                        <span className="font-digital text-5xl text-[#39ff14] w-20 text-center drop-shadow-[0_0_10px_rgba(57,255,20,0.5)]">{newForm.teeth}</span>
-                                        <button onClick={(e)=> { e.stopPropagation(); setNewForm({...newForm, teeth: Math.min(50, newForm.teeth + 1)}); }} className="w-12 h-12 rounded-xl bg-gray-800 text-white flex items-center justify-center transition hover:bg-gray-700 active:scale-95"><Plus size={20}/></button>
+                                        <button onClick={(e)=> { e.stopPropagation(); setNewForm({...newForm, teeth: Math.max(10, newForm.teeth - 1)}); }} className="w-12 h-12 rounded-xl bg-white/10 text-white flex items-center justify-center transition hover:bg-white/20 active:scale-95"><Minus size={20}/></button>
+                                        <span className="font-digital text-5xl text-[#0a84ff] w-20 text-center">{newForm.teeth}</span>
+                                        <button onClick={(e)=> { e.stopPropagation(); setNewForm({...newForm, teeth: Math.min(50, newForm.teeth + 1)}); }} className="w-12 h-12 rounded-xl bg-white/10 text-white flex items-center justify-center transition hover:bg-white/20 active:scale-95"><Plus size={20}/></button>
                                     </div>
                                 </div>
-                                <div className="flex gap-3 mt-8 pt-4 border-t border-gray-800">
-                                    <button onClick={(e) => { e.stopPropagation(); setIsAdding(false); }} className="flex-1 py-2 rounded-lg bg-gray-800 text-gray-300 text-xs font-bold hover:bg-gray-700 transition">CANCELAR</button>
-                                    <button onClick={(e) => handleAdd(e)} className="flex-1 py-2 rounded-lg bg-[#39ff14] text-black text-xs font-black hover:bg-white transition">GUARDAR</button>
+                                <div className="flex gap-3 mt-8 pt-4 border-t border-white/10">
+                                    <button onClick={(e) => { e.stopPropagation(); setIsAdding(false); }} className="flex-1 py-2 rounded-lg bg-white/10 text-gray-200 text-xs font-bold hover:bg-white/20 transition">CANCELAR</button>
+                                    <button onClick={(e) => handleAdd(e)} className="flex-1 py-2 rounded-lg bg-[#0a84ff] text-white text-xs font-bold hover:brightness-110 transition">GUARDAR</button>
                                 </div>
                             </div>
                         </div>,
@@ -1886,16 +1890,14 @@
             const renderContent = (isPortal) => (
                 <div 
                     onClick={() => { if (!isExpanded && !isPortal) setIsExpanded(true); }}
-                    className={`flex flex-col rounded-sm overflow-hidden transition-all duration-300 group cursor-pointer ${isPortal ? 'relative scale-[1.5] border-2 border-[#39ff14] shadow-[0_0_50px_rgba(57,255,20,0.5)] bg-[#050a05] w-64 h-40' : 'w-full h-full border border-[#39ff14]/30 shadow-[0_0_20px_rgba(57,255,20,0.1)] bg-[#050a05]/90 backdrop-blur-md hover:border-[#39ff14]/80 hover:shadow-[0_0_30px_rgba(57,255,20,0.2)]'}`}
+                    className={`flex flex-col rounded-xl overflow-hidden transition-all duration-300 group cursor-pointer ${isPortal ? 'relative scale-[1.4] mac-window w-64 h-40' : 'w-full h-full border border-white/10 bg-black/40 hover:border-[#0a84ff]/70'}`}
                 >
-                    <div className="absolute top-0 right-0 w-3 h-3 border-t-2 border-r-2 border-[#39ff14] pointer-events-none"></div><div className="absolute bottom-0 left-0 w-3 h-3 border-b-2 border-l-2 border-[#39ff14] pointer-events-none"></div>
-                    
-                    <div className="p-2 border-b border-[#39ff14]/20 bg-[#39ff14]/5 flex justify-between items-center shrink-0">
-                        <div className="flex items-center gap-2"> <Settings className="text-[#39ff14]" size={14} /> <h2 className="text-[11px] font-black text-white tracking-wider uppercase">{t('pinions')}</h2> </div>
-                        <div className="flex items-center gap-2">
-                            <button onClick={(e)=>{e.stopPropagation(); setIsAdding(true);}} className="px-2.5 py-1 bg-[#0a84ff] hover:bg-[#0070e0] text-white rounded-md flex items-center justify-center gap-1 transition-colors text-[10px] font-bold" title="Añadir Piñón Personalizado"><Plus size={12}/> NUEVO</button>
-                            <button onClick={(e) => { e.stopPropagation(); setIsExpanded(!isExpanded); }} className={`p-1.5 rounded-md transition-colors ${isExpanded ? 'bg-red-500 hover:bg-red-400 text-white' : 'bg-white/10 hover:bg-[#0a84ff] text-gray-200 hover:text-white'}`} title="Zoom">
-                                {isExpanded ? <Minimize size={12} /> : <Maximize size={12} />}
+                    <div className="p-2 border-b border-white/10 bg-white/5 flex justify-between items-center shrink-0">
+                        <div className="flex items-center gap-2"> <Settings className="text-[#0a84ff]" size={14} /> <h2 className="text-[10px] font-bold text-white tracking-wider uppercase">{t('pinions')}</h2> </div>
+                        <div className="flex items-center gap-1.5">
+                            <button onClick={(e)=>{e.stopPropagation(); setIsAdding(true);}} className="px-2 py-1 bg-[#0a84ff]/20 hover:bg-[#0a84ff] text-[#0a84ff] hover:text-white rounded-md flex items-center justify-center gap-1 transition-colors text-[9px] font-bold" title="Añadir Piñón Personalizado"><Plus size={10}/> NUEVO</button>
+                            <button onClick={(e) => { e.stopPropagation(); setIsExpanded(!isExpanded); }} className={`p-1 rounded-md transition-colors ${isExpanded ? 'bg-[#ff453a] text-white' : 'bg-white/10 hover:bg-[#0a84ff] text-gray-300 hover:text-white'}`} title="Zoom">
+                                {isExpanded ? <Minimize size={11} /> : <Maximize size={11} />}
                             </button>
                         </div>
                     </div>
@@ -1903,14 +1905,14 @@
                     <div className="flex-1 overflow-y-auto p-2 space-y-3 workshop-scroll relative z-10" onWheel={(e)=>e.stopPropagation()} onTouchMove={(e)=>e.stopPropagation()}>
                         {Object.entries(pinions).map(([brand, list]) => (
                             <div key={brand}>
-                                <div className="flex items-center gap-2 mb-1.5 pl-1"><div className="w-1 h-1 bg-[#39ff14] rounded-full"></div><h3 className="text-[9px] font-bold text-[#39ff14]/80 uppercase tracking-wide">{brand}</h3></div>
+                                <div className="flex items-center gap-2 mb-1.5 pl-1"><h3 className="text-[9px] font-bold text-[#0a84ff] uppercase tracking-wide">{brand}</h3></div>
                                 <div className="grid grid-cols-4 gap-2">
                                     {list.map((pinion, idx) => { 
                                         const isSelected = currentConfig.pinionTeeth === parseInt(pinion.teeth); 
                                         return (
-                                            <div key={idx} onClick={(e) => { e.stopPropagation(); onUpdate('pinion', pinion); setIsExpanded(false); }} className={`flex flex-col items-center gap-1 group/pinion cursor-pointer p-1 rounded transition-all border relative ${isSelected ? 'bg-[#39ff14]/20 border-[#39ff14] shadow-[0_0_10px_#39ff14]' : 'border-transparent hover:bg-[#39ff14]/10'}`} title={`${pinion.teeth} - ${pinion.type}`}>
+                                            <div key={idx} onClick={(e) => { e.stopPropagation(); onUpdate('pinion', pinion); setIsExpanded(false); }} className={`flex flex-col items-center gap-1 group/pinion cursor-pointer p-1 rounded-lg transition-all border relative ${isSelected ? 'bg-[#0a84ff]/25 border-[#0a84ff]' : 'border-transparent hover:bg-white/10'}`} title={`${pinion.teeth} - ${pinion.type}`}>
                                                 <div className="w-10 h-10 transition-transform duration-300 group-hover/pinion:scale-110"><PinionSVG teeth={pinion.teeth} material={pinion.type} diameter={pinion.diameter} /></div>
-                                                <div className={`text-[8px] font-mono transition-colors ${isSelected ? 'text-[#39ff14]' : 'text-gray-400 group-hover/pinion:text-white'}`}>{pinion.teeth}</div>
+                                                <div className={`text-[9px] font-mono transition-colors ${isSelected ? 'text-[#30d158] font-bold' : 'text-gray-300 group-hover/pinion:text-white'}`}>{pinion.teeth}</div>
                                                 {brand === 'CUSTOM (USER)' && (
                                                     <button onClick={(e) => handleDelete(e, idx)} className="absolute -top-1 -right-1 opacity-0 group-hover/pinion:opacity-100 bg-red-500/80 hover:bg-red-500 text-white rounded p-0.5 transition-all"><X size={8}/></button>
                                                 )}
@@ -1940,19 +1942,19 @@
 
                     {isAdding && ReactDOM.createPortal(
                         <div className="fixed inset-0 z-[10005] bg-black/80 backdrop-blur-sm flex items-center justify-center animate-in fade-in" onClick={(e) => { e.stopPropagation(); setIsAdding(false); }}>
-                            <div className="bg-[#050a05] border-2 border-[#39ff14] rounded-xl p-6 w-80 shadow-[0_0_50px_rgba(57,255,20,0.4)]" onClick={e => e.stopPropagation()}>
-                                <h3 className="text-sm font-black text-[#39ff14] uppercase mb-4 border-b border-[#39ff14]/30 pb-2 tracking-widest">NUEVO PIÑÓN</h3>
+                            <div className="mac-window p-6 w-80" onClick={e => e.stopPropagation()}>
+                                <h3 className="text-sm font-bold text-white uppercase mb-4 border-b border-white/15 pb-2 tracking-wider">NUEVO PIÑÓN</h3>
                                 <div className="flex-1 flex flex-col justify-center gap-6">
-                                    <label className="text-xs text-gray-400 font-bold tracking-wider text-center">NÚMERO DE DIENTES</label>
+                                    <label className="text-xs text-gray-300 font-bold tracking-wider text-center">NÚMERO DE DIENTES</label>
                                     <div className="flex items-center justify-center gap-5">
-                                        <button onClick={(e)=>{e.stopPropagation(); setNewForm({...newForm, teeth: Math.max(5, newForm.teeth - 1)});}} className="w-12 h-12 rounded-xl bg-gray-800 text-white flex items-center justify-center transition hover:bg-gray-700 active:scale-95"><Minus size={20}/></button>
-                                        <span className="font-digital text-5xl text-[#39ff14] w-20 text-center drop-shadow-[0_0_10px_rgba(57,255,20,0.5)]">{newForm.teeth}</span>
-                                        <button onClick={(e)=>{e.stopPropagation(); setNewForm({...newForm, teeth: Math.min(20, newForm.teeth + 1)});}} className="w-12 h-12 rounded-xl bg-gray-800 text-white flex items-center justify-center transition hover:bg-gray-700 active:scale-95"><Plus size={20}/></button>
+                                        <button onClick={(e)=>{e.stopPropagation(); setNewForm({...newForm, teeth: Math.max(5, newForm.teeth - 1)});}} className="w-12 h-12 rounded-xl bg-white/10 text-white flex items-center justify-center transition hover:bg-white/20 active:scale-95"><Minus size={20}/></button>
+                                        <span className="font-digital text-5xl text-[#0a84ff] w-20 text-center">{newForm.teeth}</span>
+                                        <button onClick={(e)=>{e.stopPropagation(); setNewForm({...newForm, teeth: Math.min(20, newForm.teeth + 1)});}} className="w-12 h-12 rounded-xl bg-white/10 text-white flex items-center justify-center transition hover:bg-white/20 active:scale-95"><Plus size={20}/></button>
                                     </div>
                                 </div>
-                                <div className="flex gap-3 mt-8 pt-4 border-t border-gray-800">
-                                    <button onClick={(e) => { e.stopPropagation(); setIsAdding(false); }} className="flex-1 py-2 rounded-lg bg-gray-800 text-gray-300 text-xs font-bold hover:bg-gray-700 transition">CANCELAR</button>
-                                    <button onClick={(e) => handleAdd(e)} className="flex-1 py-2 rounded-lg bg-[#39ff14] text-black text-xs font-black hover:bg-white transition">GUARDAR</button>
+                                <div className="flex gap-3 mt-8 pt-4 border-t border-white/10">
+                                    <button onClick={(e) => { e.stopPropagation(); setIsAdding(false); }} className="flex-1 py-2 rounded-lg bg-white/10 text-gray-200 text-xs font-bold hover:bg-white/20 transition">CANCELAR</button>
+                                    <button onClick={(e) => handleAdd(e)} className="flex-1 py-2 rounded-lg bg-[#0a84ff] text-white text-xs font-bold hover:brightness-110 transition">GUARDAR</button>
                                 </div>
                             </div>
                         </div>,
@@ -1985,60 +1987,48 @@
             const renderContent = (isPortal) => (
                 <div 
                     onClick={() => { if (!isExpanded && !isPortal) setIsExpanded(true); }}
-                    className={`flex flex-col rounded-sm overflow-hidden transition-all duration-300 group cursor-pointer ${isPortal ? 'relative scale-[1.5] border-2 border-[#39ff14] shadow-[0_0_50px_rgba(57,255,20,0.5)] bg-[#050a05] w-64 h-40' : 'w-full h-full border border-[#39ff14]/30 shadow-[0_0_20px_rgba(57,255,20,0.1)] bg-[#050a05]/90 backdrop-blur-md hover:border-[#39ff14]/80 hover:shadow-[0_0_30px_rgba(57,255,20,0.2)]'}`}
+                    className={`flex flex-col rounded-xl overflow-hidden transition-all duration-300 group cursor-pointer ${isPortal ? 'relative scale-[1.4] mac-window w-64 h-40' : 'w-full h-full border border-white/10 bg-black/40 hover:border-[#0a84ff]/70'}`}
                 >
-                    <svg className="absolute top-0 left-0 w-6 h-6 pointer-events-none opacity-50" viewBox="0 0 32 32"><path d="M1 1 L10 1 L10 2 L2 2 L2 10 L1 10 Z" fill="#39ff14"/></svg>
-                    <svg className="absolute top-0 right-0 w-6 h-6 pointer-events-none opacity-50" viewBox="0 0 32 32"><path d="M31 1 L22 1 L22 2 L30 2 L30 10 L31 10 Z" fill="#39ff14"/></svg>
-                    <svg className="absolute bottom-0 left-0 w-6 h-6 pointer-events-none opacity-50" viewBox="0 0 32 32"><path d="M1 31 L10 31 L10 30 L2 30 L2 22 L1 22 Z" fill="#39ff14"/></svg>
-                    <svg className="absolute bottom-0 right-0 w-6 h-6 pointer-events-none opacity-50" viewBox="0 0 32 32"><path d="M31 31 L22 31 L22 30 L30 30 L30 22 L31 22 Z" fill="#39ff14"/></svg>
-                    
-                    <div className="p-2 border-b border-[#39ff14]/20 bg-[#39ff14]/5 flex justify-between items-center shrink-0 relative z-10">
+                    <div className="p-2 border-b border-white/10 bg-white/5 flex justify-between items-center shrink-0 relative z-10">
                         <div className="flex items-center gap-2"> 
-                            <Battery className="text-[#39ff14]" size={14} /> 
-                            <h2 className="text-[10px] font-black text-white tracking-[0.2em] uppercase">{t('powerSupply')}</h2> 
+                            <Battery className="text-[#30d158]" size={14} /> 
+                            <h2 className="text-[10px] font-bold text-white tracking-wider uppercase">{t('powerSupply')}</h2> 
                         </div>
                         <div className="flex items-center gap-2">
-                            <div className="flex items-center gap-1">
-                                <div className="w-1.5 h-1.5 bg-red-500 rounded-full animate-pulse"></div>
-                                <span className="text-[8px] text-[#39ff14]/70 font-mono">ON AIR</span>
-                            </div>
-                            <button onClick={(e) => { e.stopPropagation(); setIsExpanded(!isExpanded); }} className={`p-1 rounded transition-colors ${isExpanded ? 'bg-red-500 hover:bg-red-400 text-white' : 'bg-gray-800 hover:bg-[#39ff14] text-gray-400 hover:text-black'}`} title="Zoom">
-                                {isExpanded ? <Minimize size={10} /> : <Maximize size={10} />}
+                            <button onClick={(e) => { e.stopPropagation(); setIsExpanded(!isExpanded); }} className={`p-1 rounded-md transition-colors ${isExpanded ? 'bg-[#ff453a] text-white' : 'bg-white/10 hover:bg-[#0a84ff] text-gray-300 hover:text-white'}`} title="Zoom">
+                                {isExpanded ? <Minimize size={11} /> : <Maximize size={11} />}
                             </button>
                         </div>
                     </div>
                     
                     <div className="flex flex-col p-2 gap-2 h-full relative z-10">
                         <div className="grid grid-cols-2 gap-2 h-16">
-                            <div className="bg-black border border-[#39ff14]/30 rounded relative flex flex-col items-center justify-center shadow-[inset_0_0_15px_rgba(0,0,0,1)]">
-                                <span className="absolute top-0.5 left-1 text-[6px] text-[#39ff14]/60 font-bold tracking-wider">VOLTAJE</span>
+                            <div className="bg-black/60 border border-white/10 rounded-lg relative flex flex-col items-center justify-center">
+                                <span className="absolute top-0.5 left-1.5 text-[6px] text-gray-400 font-bold tracking-wider">VOLTAJE</span>
                                 <div className="flex items-baseline gap-0.5 mt-1">
-                                    <span className="font-digital text-2xl font-black text-white drop-shadow-[0_0_5px_white] tracking-widest">{voltage.toFixed(1)}</span>
-                                    <span className="text-[10px] font-bold text-[#39ff14]">V</span>
+                                    <span className="font-digital text-2xl font-black text-white tracking-widest">{voltage.toFixed(1)}</span>
+                                    <span className="text-[10px] font-bold text-[#0a84ff]">V</span>
                                 </div>
                             </div>
-                            <div className="bg-black border border-[#39ff14]/30 rounded relative flex flex-col items-center justify-center shadow-[inset_0_0_15px_rgba(0,0,0,1)]">
-                                <span className="absolute top-0.5 left-1 text-[6px] text-[#39ff14]/60 font-bold tracking-wider">CORRIENTE</span>
+                            <div className="bg-black/60 border border-white/10 rounded-lg relative flex flex-col items-center justify-center">
+                                <span className="absolute top-0.5 left-1.5 text-[6px] text-gray-400 font-bold tracking-wider">CORRIENTE</span>
                                 <div className="flex items-baseline gap-0.5 mt-1">
-                                    <span className="font-digital text-2xl font-black text-[#39ff14] drop-shadow-[0_0_8px_#39ff14] tracking-widest">{amps.toFixed(2)}</span>
-                                    <span className="text-[10px] font-bold text-[#39ff14]">A</span>
+                                    <span className="font-digital text-2xl font-black text-[#30d158] tracking-widest">{amps.toFixed(2)}</span>
+                                    <span className="text-[10px] font-bold text-[#30d158]">A</span>
                                 </div>
-                                <div className="absolute top-1 right-1 w-1 h-1 bg-red-500 rounded-full animate-pulse shadow-[0_0_5px_red]"></div>
                             </div>
                         </div>
-                        <div className="flex-1 bg-black/50 border border-[#39ff14]/20 rounded flex items-end px-0.5 gap-[1px] relative overflow-hidden">
-                            <div className="absolute inset-0 opacity-20" style={{backgroundImage: 'linear-gradient(transparent 3px, #39ff14 3px)', backgroundSize: '100% 4px'}}></div>
+                        <div className="flex-1 bg-black/50 border border-white/10 rounded-lg flex items-end px-0.5 gap-[1px] relative overflow-hidden">
                             {history.map((h, i) => (
-                                <div key={i} className="flex-1 bg-[#39ff14]/60 shadow-[0_0_5px_#39ff14]" style={{height: `${h * 100}%`, transition: 'height 0.1s ease'}}></div>
+                                <div key={i} className="flex-1 bg-[#30d158]/70" style={{height: `${h * 100}%`, transition: 'height 0.1s ease'}}></div>
                             ))}
-                            <span className="absolute top-0.5 right-1 text-[6px] text-[#39ff14]/50 font-mono">LOAD MONITOR</span>
                         </div>
                         <div className="flex items-center gap-2">
-                            <button onClick={(e) => { e.stopPropagation(); setVoltage(Math.max(10, voltage - 0.5)); }} className="w-9 h-7 rounded-lg bg-white/10 border border-white/20 hover:bg-[#0a84ff] text-white flex items-center justify-center transition-all active:scale-95"><Minus size={14}/></button>
-                            <div className="flex-1 h-2 bg-gray-900 rounded-full overflow-hidden border border-gray-700 relative group-hover:border-[#39ff14]/30 transition-colors">
-                                <div className="h-full bg-gradient-to-r from-[#39ff14]/40 to-[#39ff14] shadow-[0_0_10px_#39ff14] relative transition-all duration-300" style={{width: `${((voltage - 10) / 10) * 100}%`}}></div>
+                            <button onClick={(e) => { e.stopPropagation(); setVoltage(Math.max(10, voltage - 0.5)); }} className="w-8 h-7 rounded-lg bg-white/10 hover:bg-white/25 text-white flex items-center justify-center transition-all active:scale-95"><Minus size={12}/></button>
+                            <div className="flex-1 h-2 bg-black/60 rounded-full overflow-hidden border border-white/15 relative">
+                                <div className="h-full bg-gradient-to-r from-[#0a84ff] to-[#30d158] transition-all duration-300" style={{width: `${((voltage - 10) / 10) * 100}%`}}></div>
                             </div>
-                            <button onClick={(e) => { e.stopPropagation(); setVoltage(Math.min(20, voltage + 0.5)); }} className="w-9 h-7 rounded-lg bg-white/10 border border-white/20 hover:bg-[#0a84ff] text-white flex items-center justify-center transition-all active:scale-95"><Plus size={14}/></button>
+                            <button onClick={(e) => { e.stopPropagation(); setVoltage(Math.min(20, voltage + 0.5)); }} className="w-8 h-7 rounded-lg bg-white/10 hover:bg-white/25 text-white flex items-center justify-center transition-all active:scale-95"><Plus size={12}/></button>
                         </div>
                     </div>
                 </div>
@@ -2081,7 +2071,6 @@
                 const currentVal = parseFloat(currentWeights[id]) || 0;
                 let newVal = currentVal + delta;
                 if (newVal < 0) newVal = 0;
-                // Redondear para evitar decimales infinitos extraños (ej: 24.4000000001)
                 newVal = Math.round(newVal * 10) / 10;
                 const newWeights = { ...currentWeights, [id]: newVal };
                 onUpdate('weights', newWeights);
@@ -2090,32 +2079,28 @@
             const renderContent = (isPortal) => (
                 <div 
                     onClick={() => { if (!isExpanded && !isPortal) setIsExpanded(true); }}
-                    className={`flex flex-col rounded-sm overflow-hidden transition-all duration-300 group cursor-pointer ${isPortal ? 'relative scale-[1.5] border-2 border-[#39ff14] shadow-[0_0_50px_rgba(57,255,20,0.5)] bg-[#050a05] w-64 h-40' : 'w-full h-full border border-[#39ff14]/30 shadow-[0_0_20px_rgba(57,255,20,0.1)] bg-[#050a05]/90 backdrop-blur-md hover:border-[#39ff14]/80 hover:shadow-[0_0_30px_rgba(57,255,20,0.2)]'}`}
+                    className={`flex flex-col rounded-xl overflow-hidden transition-all duration-300 group cursor-pointer ${isPortal ? 'relative scale-[1.4] mac-window w-64 h-40' : 'w-full h-full border border-white/10 bg-black/40 hover:border-[#0a84ff]/70'}`}
                     title="Modifica los pesos para ajustar la física"
                 >
-                    <div className="absolute inset-0 opacity-10 pointer-events-none" style={{backgroundImage: 'radial-gradient(#39ff14 1px, transparent 1px)', backgroundSize: '10px 10px'}}></div>
-                    <div className="p-2 border-b border-[#39ff14]/20 bg-[#39ff14]/5 flex justify-between items-center shrink-0 relative z-10">
+                    <div className="p-2 border-b border-white/10 bg-white/5 flex justify-between items-center shrink-0 relative z-10">
                         <div className="flex items-center gap-2"> 
-                            <Scale className="text-[#39ff14]" size={14} /> 
-                            <h2 className="text-[10px] font-black text-white tracking-[0.2em] uppercase">{t('digitalScale')}</h2> 
+                            <Scale className="text-[#0a84ff]" size={14} /> 
+                            <h2 className="text-[10px] font-bold text-white tracking-wider uppercase">{t('digitalScale')}</h2> 
                         </div>
-                        <div className="flex items-center gap-2">
-                            <div className="flex items-center gap-1">
-                                <div className="w-1 h-1 rounded-full bg-[#39ff14] animate-pulse"></div>
-                                <span className="text-[8px] text-[#39ff14]/70 font-mono">C{selectedCarId}</span>
-                            </div>
-                            <button onClick={(e) => { e.stopPropagation(); setIsExpanded(!isExpanded); }} className={`p-1 rounded transition-colors ${isExpanded ? 'bg-red-500 hover:bg-red-400 text-white' : 'bg-gray-800 hover:bg-[#39ff14] text-gray-400 hover:text-black'}`} title="Zoom">
-                                {isExpanded ? <Minimize size={10} /> : <Maximize size={10} />}
+                        <div className="flex items-center gap-1.5">
+                            <span className="text-[9px] text-gray-300 font-mono">C{selectedCarId}</span>
+                            <button onClick={(e) => { e.stopPropagation(); setIsExpanded(!isExpanded); }} className={`p-1 rounded-md transition-colors ${isExpanded ? 'bg-[#ff453a] text-white' : 'bg-white/10 hover:bg-[#0a84ff] text-gray-300 hover:text-white'}`} title="Zoom">
+                                {isExpanded ? <Minimize size={11} /> : <Maximize size={11} />}
                             </button>
                         </div>
                     </div>
                     <div className="flex flex-row flex-1 p-2 gap-2 relative z-10 overflow-hidden">
-                        <div className="flex-1 flex flex-col justify-between pr-1 border-r border-[#39ff14]/10">
+                        <div className="flex-1 flex flex-col justify-between pr-1 border-r border-white/10">
                             {Object.entries(weightLabels).map(([id, label], i) => (
                                 <div key={i} className="flex items-center justify-between group/row">
-                                    <span className="text-[8px] text-gray-300 font-bold uppercase tracking-tighter group-hover/row:text-white transition-colors">{label}</span>
-                                    <div className="flex items-center gap-1">
-                                        <button onClick={(e) => { e.stopPropagation(); adjustWeight(id, -0.5); }} className="w-5 h-5 flex items-center justify-center bg-white/10 border border-white/20 hover:bg-[#0a84ff] text-white rounded transition-all active:scale-90"><Minus size={11}/></button>
+                                    <span className="text-[7px] text-gray-300 font-bold uppercase tracking-tighter">{label}</span>
+                                    <div className="flex items-center gap-0.5">
+                                        <button onClick={(e) => { e.stopPropagation(); adjustWeight(id, -0.5); }} className="w-4 h-4 flex items-center justify-center bg-white/10 hover:bg-[#0a84ff] text-white rounded transition-all active:scale-90"><Minus size={10}/></button>
                                         <input 
                                             type="number"
                                             step="0.1"
@@ -2123,27 +2108,27 @@
                                             value={currentWeights[id] === 0 ? '' : currentWeights[id]}
                                             onChange={(e) => handleWeightChange(id, e.target.value)}
                                             onClick={(e) => e.stopPropagation()}
-                                            className="w-8 bg-transparent border-none text-center text-[10px] font-mono font-bold text-[#39ff14] outline-none px-0 hide-scrollbar transition-colors"
+                                            className="w-7 bg-transparent border-none text-center text-[9px] font-mono text-[#30d158] outline-none px-0 hide-scrollbar transition-colors"
                                         />
-                                        <button onClick={(e) => { e.stopPropagation(); adjustWeight(id, 0.5); }} className="w-5 h-5 flex items-center justify-center bg-white/10 border border-white/20 hover:bg-[#0a84ff] text-white rounded transition-all active:scale-90"><Plus size={11}/></button>
+                                        <button onClick={(e) => { e.stopPropagation(); adjustWeight(id, 0.5); }} className="w-4 h-4 flex items-center justify-center bg-white/10 hover:bg-[#0a84ff] text-white rounded transition-all active:scale-90"><Plus size={10}/></button>
                                     </div>
                                 </div>
                             ))}
                         </div>
                         <div className="w-[72px] flex flex-col justify-between items-end">
                             <div className="text-right mt-1">
-                                <span className="text-[7px] text-[#39ff14]/60 font-bold tracking-widest uppercase block mb-0.5">PESO TOTAL</span>
-                                <div className="relative inline-block bg-black/40 px-2 py-1 rounded border border-[#39ff14]/20 shadow-[inset_0_0_10px_rgba(0,0,0,1)]">
-                                    <span className="font-digital text-xl font-black text-white drop-shadow-[0_0_10px_rgba(57,255,20,0.8)] leading-none block">{totalWeight.toFixed(1)}</span>
-                                    <span className="absolute -bottom-1.5 -right-1 text-[8px] font-bold text-[#39ff14]">g</span>
+                                <span className="text-[7px] text-gray-400 font-bold tracking-wider uppercase block mb-0.5">PESO TOTAL</span>
+                                <div className="relative inline-block bg-black/50 px-2 py-1 rounded-lg border border-white/10">
+                                    <span className="font-digital text-xl font-black text-white leading-none block">{totalWeight.toFixed(1)}</span>
+                                    <span className="absolute -bottom-1.5 -right-1 text-[8px] font-bold text-[#30d158]">g</span>
                                 </div>
                             </div>
-                            <div className="w-full flex items-end gap-[2px] h-10 mt-2 opacity-80">
+                            <div className="w-full flex items-end gap-[2px] h-10 mt-2 opacity-85">
                                 {Object.entries(weightLabels).map(([id, label], i) => {
                                     const val = parseFloat(currentWeights[id]) || 0;
                                     return (
-                                        <div key={i} className="flex-1 bg-[#39ff14]/20 rounded-sm relative group/bar hover:bg-[#39ff14]/40 transition-colors" title={`${label}: ${val}g`}>
-                                            <div className="absolute bottom-0 w-full bg-[#39ff14] rounded-sm transition-all duration-500 shadow-[0_0_5px_#39ff14]" style={{height: `${Math.min(100, (val / 30) * 100)}%`}}></div>
+                                        <div key={i} className="flex-1 bg-white/10 rounded-sm relative group/bar" title={`${label}: ${val}g`}>
+                                            <div className="absolute bottom-0 w-full bg-[#0a84ff] rounded-sm transition-all duration-500" style={{height: `${Math.min(100, (val / 30) * 100)}%`}}></div>
                                         </div>
                                     )
                                 })}
@@ -2172,15 +2157,13 @@
 
         /* --- COMPONENTE KRONO CAM LITE (INTEGRADO, SIN IFRAME) --- */
         const KronoModal = memo(({ onClose, onKronoEvent, targetLaps, raceState }) => {
-            // Posición de la ventana
             const [pos, setPos] = useState({ x: Math.max(10, window.innerWidth / 2 - 180), y: Math.max(10, window.innerHeight / 2 - 250) });
             const [isDraggingWindow, setIsDraggingWindow] = useState(false);
             const dragOff = useRef({ x: 0, y: 0 });
 
-            // Estado Krono Lite
             const [hasCamera, setHasCamera] = useState(false);
-            const [isCamLoading, setIsCamLoading] = useState(false); // NUEVO: Bloqueo anti-cuelgues
-            const [camError, setCamError] = useState(null); // NUEVO: Estado de error en lugar de alert()
+            const [isCamLoading, setIsCamLoading] = useState(false);
+            const [camError, setCamError] = useState(null);
             const [threshold, setThreshold] = useState(20);
             const [laps, setLaps] = useState({ count: 0, last: 0, best: Infinity });
             const [roi, setRoi] = useState({ x: 25, y: 25, w: 50, h: 50 });
@@ -2190,7 +2173,6 @@
             const roiElementRef = useRef(null);
             const briDisplayRef = useRef(null);
             
-            // Refs mutables para el bucle de cámara (evitar re-renders)
             const isCamActiveRef = useRef(false);
             const streamRef = useRef(null);
             const animFrameRef = useRef(null);
@@ -2203,12 +2185,10 @@
             const wasCrossedRef = useRef(false);
             const onKronoEventRef = useRef(onKronoEvent);
 
-            // Mantener sincronizados los refs con el state
             useEffect(() => { thresholdRef.current = threshold; }, [threshold]);
             useEffect(() => { roiRef.current = roi; }, [roi]);
             useEffect(() => { onKronoEventRef.current = onKronoEvent; }, [onKronoEvent]);
 
-            // Función centralizada para detener la cámara
             const stopCamera = React.useCallback(() => {
                 isCamActiveRef.current = false;
                 if (animFrameRef.current) cancelAnimationFrame(animFrameRef.current);
@@ -2224,7 +2204,6 @@
                 if (onKronoEventRef.current) onKronoEventRef.current('stop');
             }, []);
 
-            // APAGAR Y RESETEAR CUANDO ACABA LA CARRERA
             useEffect(() => {
                 if (raceState === 'finished') {
                     stopCamera();
@@ -2233,7 +2212,6 @@
                 }
             }, [raceState, stopCamera]);
 
-            // Manejo arrastre ventana principal
             const handleWindowDown = (e) => {
                 if (e.target.closest('.no-drag')) return;
                 const clientX = e.clientX || (e.touches && e.touches[0].clientX);
@@ -2268,7 +2246,6 @@
                 };
             }, [isDraggingWindow]);
 
-            // Pitido simple
             const playBeep = () => {
                 try {
                     const AudioContext = window.AudioContext || window.webkitAudioContext;
@@ -2286,7 +2263,6 @@
                 } catch(e) {}
             };
 
-            // Bucle principal de visión artificial
             const processVideo = () => {
                 if (!isCamActiveRef.current) return;
                 const video = videoRef.current;
@@ -2310,7 +2286,6 @@
                 const w = Math.max(1, Math.ceil(vw * (r.w / 100)));
                 const h = Math.max(1, Math.ceil(vh * (r.h / 100)));
 
-                // OPTIMIZACIÓN EXTREMA: Reducir resolución para no saturar memoria/CPU (Evita reseteos del navegador)
                 const evalW = 32;
                 const evalH = 32;
                 canvas.width = evalW; canvas.height = evalH;
@@ -2320,7 +2295,7 @@
                 try {
                     const data = ctx.getImageData(0, 0, evalW, evalH).data;
                     let sum = 0;
-                    for (let i = 0; i < data.length; i += 4) { // Procesar píxeles escalados
+                    for (let i = 0; i < data.length; i += 4) {
                         sum += (data[i] + data[i+1] + data[i+2]);
                     }
                     const avgBri = (sum / 3) / (data.length / 4);
@@ -2343,9 +2318,6 @@
                             }
 
                             const now = Date.now();
-                            
-                            // TRIGGER DE VUELTA: Solo al entrar (Flanco de subida) y con debounce de 3s.
-                            // Esto evita que si te quedas repostando se cuenten vueltas falsas cada 3 segundos (que hacían que el coche saliera disparado).
                             if (!wasCrossedRef.current && (now - lastTriggerRef.current > 3000)) {
                                 lastTriggerRef.current = now;
                                 playBeep();
@@ -2366,7 +2338,6 @@
                                         return { count: newCount, last: lapTime, best: newBest };
                                     });
                                 } else {
-                                    // Primera vez que cruza (Salida)
                                     setLaps({ count: 0, last: 0, best: Infinity });
                                     if (onKronoEvent) onKronoEvent('trigger', { isFirst: true });
                                 }
@@ -2379,8 +2350,6 @@
                                 roiElementRef.current.style.backgroundColor = 'rgba(255, 69, 0, 0.05)';
                                 roiElementRef.current.style.borderColor = 'rgba(255, 69, 0, 0.4)';
                             }
-                            
-                            // Adaptación ambiental lenta
                             baseBriRef.current = baseBriRef.current * 0.95 + avgBri * 0.05;
                         }
                     }
@@ -2391,14 +2360,12 @@
 
             const toggleCamera = async (e) => {
                 if (e) { e.preventDefault(); e.stopPropagation(); }
-                if (isCamLoading) return; // BLOQUEO: Evita doble click mientras espera permisos
+                if (isCamLoading) return;
                 setCamError(null);
 
                 if (hasCamera) {
-                    // Detener
                     stopCamera();
                 } else {
-                    // Iniciar
                     setIsCamLoading(true);
                     try {
                         if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
@@ -2406,9 +2373,6 @@
                             setIsCamLoading(false);
                             return;
                         }
-                        
-                        // OPTIMIZACIÓN EXTREMA MÓVILES: Forzar baja resolución (640x480) 
-                        // Evita que el navegador cierre la pestaña por falta de memoria RAM (Cuelgue de iOS/Android)
                         const stream = await navigator.mediaDevices.getUserMedia({ 
                             video: { 
                                 facingMode: "environment",
@@ -2428,14 +2392,14 @@
                         }
                         isCamActiveRef.current = true;
                         setHasCamera(true);
-                        lapStartRef.current = 0; // Reset tiempos al encender
+                        lapStartRef.current = 0;
                         setLaps({ count: 0, last: 0, best: Infinity });
                         if (onKronoEventRef.current) onKronoEventRef.current('start');
                         animFrameRef.current = requestAnimationFrame(processVideo);
                     } catch (err) {
                         setCamError(err.name === 'NotAllowedError' ? "Permiso de cámara denegado." : "Error: " + err.message);
                     } finally {
-                        setIsCamLoading(false); // Liberar bloqueo
+                        setIsCamLoading(false);
                     }
                 }
             };
@@ -2445,14 +2409,12 @@
                 setTimeout(() => { isCalibratingRef.current = false; }, 1000);
             };
 
-            // Limpieza al desmontar
             useEffect(() => {
                 return () => {
                     stopCamera();
                 };
             }, [stopCamera]);
 
-            // Lógica Drag ROI local
             const startRoiDrag = (e, type) => {
                 e.preventDefault(); e.stopPropagation();
                 if (!hasCamera) return;
@@ -2477,8 +2439,6 @@
                             n.w = Math.max(5, Math.min(startRoi.w + dxPct, 100 - startRoi.x));
                             n.h = Math.max(5, Math.min(startRoi.h + dyPct, 100 - startRoi.y));
                         } else if (type === 'tl') {
-                            const maxW = startRoi.w + startRoi.x;
-                            const maxH = startRoi.h + startRoi.y;
                             let nw = startRoi.w - dxPct;
                             let nh = startRoi.h - dyPct;
                             let nx = startRoi.x + dxPct;
@@ -2515,27 +2475,22 @@
                     style={{ left: pos.x, top: pos.y, position: 'absolute', zIndex: 99999 }}
                     className="w-[360px] sm:w-[420px] mac-window flex flex-col overflow-hidden animate-in zoom-in-95 pointer-events-auto relative"
                 >
-                    {/* Header (Arrastrable estilo macOS) */}
                     <div 
                         onMouseDown={handleWindowDown}
                         onTouchStart={handleWindowDown}
                         className="mac-titlebar p-3 flex justify-between items-center cursor-move shrink-0 relative z-10"
                     >
-                        <div className="flex items-center gap-2">
-                            <Crosshair size={16} className="text-orange-400 animate-[spin_4s_linear_infinite] pointer-events-none" />
-                            <span className="text-sm font-bold text-white/90 tracking-widest pointer-events-none">KRONO<span className="text-orange-400">LITE</span></span>
+                        <div className="flex items-center gap-2 pointer-events-none">
+                            <Crosshair size={16} className="text-[#ff9f0a] animate-[spin_4s_linear_infinite]" />
+                            <span className="text-sm font-black text-white tracking-[0.2em]">KRONO<span className="text-[#ff9f0a]">LITE</span></span>
                         </div>
-                        <button type="button" onClick={onClose} className="no-drag bg-white/10 hover:bg-[#ff453a] text-gray-200 hover:text-white p-1.5 rounded-lg transition-colors" title="Cerrar Krono">
-                            <X size={16} />
-                        </button>
+                        <button type="button" onClick={onClose} className="no-drag bg-white/10 hover:bg-[#ff453a] text-gray-300 hover:text-white p-1.5 rounded-lg transition-colors" title="Cerrar Krono"><X size={16}/></button>
                     </div>
                     
-                    {/* Contenido */}
                     <div className="flex-1 p-3 flex flex-col gap-3 no-drag relative z-10">
-                        {/* Controles Cámara */}
-                        <div className="flex justify-between items-center bg-black/60 rounded-xl p-2.5 border border-orange-500/20 shadow-[inset_0_0_15px_rgba(0,0,0,0.8)]">
+                        <div className="flex justify-between items-center bg-black/60 rounded-xl p-2.5 border border-white/10">
                             <div className="flex gap-2">
-                                <button type="button" onClick={toggleCamera} disabled={isCamLoading} className={`px-3.5 py-2 text-xs font-bold uppercase rounded-lg flex items-center gap-1.5 transition-all border ${isCamLoading ? 'bg-orange-500/20 text-orange-500 border-orange-500/50 cursor-wait' : (hasCamera ? 'bg-red-600 text-white border-red-500 hover:bg-red-500' : 'bg-orange-500 text-black border-orange-400 hover:bg-orange-400')}`}>
+                                <button type="button" onClick={toggleCamera} disabled={isCamLoading} className={`px-3.5 py-2 text-xs font-bold uppercase rounded-lg flex items-center gap-1.5 transition-all border ${isCamLoading ? 'bg-orange-500/20 text-orange-500 border-orange-500/50 cursor-wait' : (hasCamera ? 'bg-[#ff453a] text-white border-[#ff453a]' : 'bg-[#ff9f0a] text-black border-[#ff9f0a]')}`}>
                                     {isCamLoading ? 'INICIANDO...' : (hasCamera ? 'DETENER CÁMARA' : 'ENCENDER CÁMARA')}
                                 </button>
                                 <button type="button" onClick={calibrate} disabled={!hasCamera || isCamLoading} className="px-3.5 py-2 text-xs font-bold uppercase rounded-lg bg-white/10 text-white border border-white/20 hover:bg-white/20 transition-all disabled:opacity-30">
@@ -2543,18 +2498,12 @@
                                 </button>
                             </div>
                             <div className="flex items-center gap-1.5">
-                                <span className={`w-2 h-2 rounded-full ${hasCamera ? 'bg-red-500 animate-pulse shadow-[0_0_8px_red]' : 'bg-gray-700'}`}></span>
-                                <span className={`text-[8px] font-mono font-bold ${hasCamera ? 'text-red-500' : 'text-gray-600'}`}>{hasCamera ? 'REC' : 'OFF'}</span>
+                                <span className={`w-2 h-2 rounded-full ${hasCamera ? 'bg-red-500 animate-pulse' : 'bg-gray-600'}`}></span>
+                                <span className={`text-[9px] font-mono font-bold ${hasCamera ? 'text-red-500' : 'text-gray-500'}`}>{hasCamera ? 'REC' : 'OFF'}</span>
                             </div>
                         </div>
 
-                        {/* Visor Video */}
-                        <div className="relative w-full h-[280px] bg-[#050505] rounded-xl border border-orange-500/30 overflow-hidden select-none touch-none shadow-[inset_0_0_30px_rgba(255,69,0,0.15)]">
-                            <div className="absolute top-0 left-0 w-6 h-6 border-t-2 border-l-2 border-orange-500 rounded-tl-xl pointer-events-none z-20"></div>
-                            <div className="absolute top-0 right-0 w-6 h-6 border-t-2 border-r-2 border-orange-500 rounded-tr-xl pointer-events-none z-20"></div>
-                            <div className="absolute bottom-0 left-0 w-6 h-6 border-b-2 border-l-2 border-orange-500 rounded-bl-xl pointer-events-none z-20"></div>
-                            <div className="absolute bottom-0 right-0 w-6 h-6 border-b-2 border-r-2 border-orange-500 rounded-br-xl pointer-events-none z-20"></div>
-                            
+                        <div className="relative w-full h-[280px] bg-[#050505] rounded-xl border border-white/15 overflow-hidden select-none touch-none">
                             {!hasCamera && !camError && (
                                 <div className="absolute inset-0 flex flex-col items-center justify-center text-orange-500/50 pointer-events-none">
                                     <Crosshair size={32} className="mb-2 opacity-50" />
@@ -2565,37 +2514,29 @@
                             {camError && (
                                 <div className="absolute inset-0 flex flex-col items-center justify-center text-red-500 bg-red-900/20 p-4 text-center z-10 backdrop-blur-sm">
                                     <AlertTriangle size={24} className="mb-2 animate-bounce" />
-                                    <span className="text-[9px] font-bold tracking-widest uppercase">{camError}</span>
+                                    <span className="text-[10px] font-bold tracking-wider uppercase">{camError}</span>
                                 </div>
                             )}
                             
                             <video ref={videoRef} className="w-full h-full object-cover grayscale-[0.3] contrast-125" playsInline autoPlay muted />
                             
-                            {/* Caja ROI */}
                             {hasCamera && (
                                 <div 
                                     ref={roiElementRef}
                                     onPointerDown={(e) => startRoiDrag(e, 'move')}
                                     style={{ left: `${roi.x}%`, top: `${roi.y}%`, width: `${roi.w}%`, height: `${roi.h}%` }}
-                                    className="absolute border border-orange-500/60 bg-orange-500/5 cursor-move shadow-[0_0_15px_rgba(255,69,0,0.3)] box-border transition-colors duration-100"
+                                    className="absolute border border-orange-500/60 bg-orange-500/5 cursor-move box-border transition-colors duration-100"
                                 >
-                                    <div className="absolute top-0 left-0 w-2 h-2 border-t-2 border-l-2 border-orange-500 pointer-events-none"></div>
-                                    <div className="absolute top-0 right-0 w-2 h-2 border-t-2 border-r-2 border-orange-500 pointer-events-none"></div>
-                                    <div className="absolute bottom-0 left-0 w-2 h-2 border-b-2 border-l-2 border-orange-500 pointer-events-none"></div>
-                                    <div className="absolute bottom-0 right-0 w-2 h-2 border-b-2 border-r-2 border-orange-500 pointer-events-none"></div>
-                                    
                                     <div ref={briDisplayRef} className="absolute bottom-1 right-1 bg-black/80 text-orange-400 text-[8px] font-mono px-1.5 py-0.5 rounded border border-orange-500/30 pointer-events-none">Bri: 0</div>
-                                    
-                                    <div onPointerDown={(e) => startRoiDrag(e, 'tl')} className="absolute -top-2 -left-2 w-4 h-4 bg-orange-500 border border-black cursor-nwse-resize rounded-full shadow-[0_0_5px_rgba(255,69,0,0.8)]" />
-                                    <div onPointerDown={(e) => startRoiDrag(e, 'br')} className="absolute -bottom-2 -right-2 w-4 h-4 bg-orange-500 border border-black cursor-nwse-resize rounded-full shadow-[0_0_5px_rgba(255,69,0,0.8)]" />
+                                    <div onPointerDown={(e) => startRoiDrag(e, 'tl')} className="absolute -top-2 -left-2 w-4 h-4 bg-orange-500 border border-black cursor-nwse-resize rounded-full" />
+                                    <div onPointerDown={(e) => startRoiDrag(e, 'br')} className="absolute -bottom-2 -right-2 w-4 h-4 bg-orange-500 border border-black cursor-nwse-resize rounded-full" />
                                 </div>
                             )}
                             <canvas ref={canvasRef} className="hidden" />
                         </div>
 
-                        {/* Controles Inferiores */}
                         <div className="grid grid-cols-5 gap-2">
-                            <div className="col-span-3 bg-black/60 p-2.5 rounded-xl border border-orange-500/20 flex flex-col justify-center shadow-inner">
+                            <div className="col-span-3 bg-black/60 p-2.5 rounded-xl border border-white/10 flex flex-col justify-center">
                                 <label className="text-[10px] text-orange-400 font-bold uppercase tracking-wider mb-1.5 flex justify-between">Sensibilidad <span className="text-white font-mono bg-orange-900/40 px-1.5 rounded">{threshold}</span></label>
                                 <input type="range" min="5" max="100" value={threshold} onChange={(e) => setThreshold(parseInt(e.target.value))} className="w-full h-1.5 bg-gray-800 rounded-lg appearance-none cursor-pointer accent-orange-500" />
                             </div>
@@ -2605,23 +2546,21 @@
                             </button>
                         </div>
 
-                        {/* Marcadores */}
                         <div className="grid grid-cols-3 gap-2 mt-1">
-                            <div className="bg-gradient-to-b from-orange-900/30 to-black/80 border border-orange-500/40 rounded-xl p-2 flex flex-col items-center justify-center shadow-[inset_0_0_20px_rgba(255,69,0,0.15)] relative overflow-hidden">
-                                <div className="absolute top-0 left-0 w-full h-0.5 bg-orange-500/50"></div>
-                                <span className="text-[7px] text-orange-400 font-bold uppercase tracking-widest mb-1 drop-shadow-[0_0_2px_rgba(255,69,0,0.8)]">Vueltas</span>
+                            <div className="bg-black/60 border border-orange-500/40 rounded-xl p-2 flex flex-col items-center justify-center">
+                                <span className="text-[8px] text-orange-400 font-bold uppercase tracking-widest mb-1">Vueltas</span>
                                 <div className="flex items-baseline gap-0.5 mt-0.5">
-                                    <span className="font-digital text-3xl text-white drop-shadow-[0_0_10px_rgba(255,69,0,0.8)] leading-none">{laps.count}</span>
+                                    <span className="font-digital text-3xl text-white leading-none">{laps.count}</span>
                                     <span className="font-digital text-[11px] text-orange-500/80 leading-none">/{targetLaps}</span>
                                 </div>
                             </div>
-                            <div className="bg-black/60 border border-orange-500/20 rounded-xl p-2 flex flex-col items-center justify-center shadow-inner relative">
-                                <span className="text-[7px] text-gray-500 font-bold uppercase tracking-widest mb-1">Última</span>
-                                <span className="font-digital text-xl text-orange-400 drop-shadow-[0_0_5px_rgba(255,69,0,0.3)] leading-none mt-1">{formatTime(laps.last)}</span>
+                            <div className="bg-black/60 border border-white/10 rounded-xl p-2 flex flex-col items-center justify-center">
+                                <span className="text-[8px] text-gray-400 font-bold uppercase tracking-widest mb-1">Última</span>
+                                <span className="font-digital text-xl text-orange-400 leading-none mt-1">{formatTime(laps.last)}</span>
                             </div>
-                            <div className="bg-black/60 border border-orange-500/20 rounded-xl p-2 flex flex-col items-center justify-center shadow-inner relative">
-                                <span className="text-[7px] text-gray-500 font-bold uppercase tracking-widest mb-1">Mejor</span>
-                                <span className="font-digital text-xl text-[#39ff14] drop-shadow-[0_0_8px_rgba(57,255,20,0.4)] leading-none mt-1">{formatTime(laps.best)}</span>
+                            <div className="bg-black/60 border border-white/10 rounded-xl p-2 flex flex-col items-center justify-center">
+                                <span className="text-[8px] text-gray-400 font-bold uppercase tracking-widest mb-1">Mejor</span>
+                                <span className="font-digital text-xl text-[#30d158] leading-none mt-1">{formatTime(laps.best)}</span>
                             </div>
                         </div>
                     </div>
@@ -2995,7 +2934,6 @@
                         if (data.tires) localStorage.setItem('slot_custom_tires', JSON.stringify(data.tires));
                         if (data.gears) localStorage.setItem('slot_custom_gears', JSON.stringify(data.gears));
                         if (data.pinions) localStorage.setItem('slot_custom_pinions', JSON.stringify(data.pinions));
-                        // Forzamos a recargar los componentes visuales
                         setRefreshPartsKey(prev => prev + 1);
                         showValidationError(t('restoreSuccess'));
                     } catch (err) {
@@ -3011,10 +2949,10 @@
                     forestGroupRef.current.visible = showTrees;
                 }
             }, [showTrees]);
-            
+
             // --- LOCUTORA DIVERTIDA STATE ---
             const [announcerEnabled, setAnnouncerEnabled] = useState(false);
-            const announcerEnabledRef = useRef(announcerEnabled); // REF PARA EL BUCLE 3D
+            const announcerEnabledRef = useRef(announcerEnabled);
             const lastCommentTime = useRef(0);
             
             // NUEVO: Ref de idioma para evitar "stale closures" (que los temporizadores recuerden el idioma viejo)
@@ -3132,7 +3070,24 @@
                 if(onCarAssetUpdate) onCarAssetUpdate(null, targetId, transformData);
             };
 
-            const toggleFullscreen = () => { if (!document.fullscreenElement) { document.documentElement.requestFullscreen(); setIsFullscreen(true); } else { if (document.exitFullscreen) { document.exitFullscreen(); setIsFullscreen(false); } } };
+            const toggleFullscreen = () => {
+                if (!document.fullscreenElement) {
+                    if (document.documentElement.requestFullscreen) {
+                        document.documentElement.requestFullscreen().catch(() => {});
+                    }
+                } else {
+                    if (document.exitFullscreen) {
+                        document.exitFullscreen().catch(() => {});
+                    }
+                }
+            };
+
+            useEffect(() => {
+                const onFsChange = () => setIsFullscreen(!!document.fullscreenElement);
+                document.addEventListener('fullscreenchange', onFsChange);
+                onFsChange();
+                return () => document.removeEventListener('fullscreenchange', onFsChange);
+            }, []);
 
             const getAllPieces = () => {
                 if (!circuitData) return [];
@@ -3369,7 +3324,7 @@
                         if (raceStateRef.current === 'racing' || raceStateRef.current === 'idle') {
                              setElapsedTime(previouslyElapsedTime.current + (Date.now() - lastResumeTime.current));
                         }
-                    }, 33);
+                    }, 120);
                 } else {
                     const now = Date.now();
                     previouslyElapsedTime.current += (now - lastResumeTime.current);
@@ -3668,7 +3623,7 @@
 
                                 sessionDataRef.current[c.id] = [];
                             }); 
-                            timerIntervalRef.current = setInterval(() => { setElapsedTime(Date.now() - startTime); }, 33); 
+                            timerIntervalRef.current = setInterval(() => { setElapsedTime(Date.now() - startTime); }, 120); 
                         }, Math.random() * 1000 + 500); 
                     } 
                 }, 1000); 
@@ -3746,7 +3701,7 @@
                         car.crossedStartLine = false; car.hasCommentedCrash = false;
                         sessionDataRef.current[car.id] = []; // FIX: Inicializar el array vacío para evitar fugas
                     }); 
-                    timerIntervalRef.current = setInterval(() => setElapsedTime(Date.now() - startTime), 33); setPaused(false); 
+                    timerIntervalRef.current = setInterval(() => setElapsedTime(Date.now() - startTime), 120); setPaused(false); 
                 }
             };
             
@@ -4004,6 +3959,11 @@
                     const _targetRotation = new THREE.Quaternion();
                     const _up = new THREE.Vector3(0, 1, 0);
                     const _dir = new THREE.Vector3();
+                    const _worldP1 = new THREE.Vector3();
+                    const _forward = new THREE.Vector3();
+                    const _targetPos = new THREE.Vector3();
+                    const _lookTarget = new THREE.Vector3();
+                    const _tempVec = new THREE.Vector3();
                     
                     const _posLanes = Array.from({length: 8}, () => new THREE.Vector3());
                     const _posFLanes = Array.from({length: 8}, () => new THREE.Vector3());
@@ -4046,8 +4006,6 @@
                             detectedLanes = circuitData.lanes || circuitData.numLanes || 2;
                             if (typeof detectedLanes !== 'number') detectedLanes = 2;
                             
-                            // GEOMETRIC LOOP DETECTOR: Si el JSON guarda todos los bucles juntos en un solo array,
-                            // el simulador matemático detecta dónde termina el primer circuito para no repetirlo.
                             if (masterPieces.length > 20) {
                                 let testX = 0, testZ = 0, testAngle = 0;
                                 let loopEndIndex = -1;
@@ -4070,7 +4028,6 @@
                                         }
                                     }
                                     
-                                    // Comprobar si el circuito ha dado la vuelta completa al punto de partida
                                     if (i > 10 && Math.sqrt(testX*testX + testZ*testZ) < 3.0) {
                                         loopEndIndex = i;
                                         break;
@@ -4079,9 +4036,9 @@
                                 
                                 if (loopEndIndex !== -1 && loopEndIndex < masterPieces.length - 10) {
                                     const numLoops = Math.round(masterPieces.length / (loopEndIndex + 1));
-                                    masterPieces = masterPieces.slice(0, loopEndIndex + 1); // Extrae solo la espina dorsal master
+                                    masterPieces = masterPieces.slice(0, loopEndIndex + 1);
                                     detectedLanes = numLoops * 2;
-                                    hasGroups = true; // Activa el modo de expansión lateral
+                                    hasGroups = true;
                                 }
                             }
                         }
@@ -5959,9 +5916,9 @@
                             }
                         });
                         
-                        // Margen de seguridad aumentado: mitad de la pista + 10 uds 
+                        // Margen de seguridad: mitad de la pista + 7.5 uds 
                         // (Esto garantiza que el hueco interior de la rotonda se considere pista y no nazcan árboles dentro)
-                        const safeMargin = (trackWidth / 2) + 10.0;
+                        const safeMargin = (trackWidth / 2) + 7.5;
                         const safeDistanceSq = safeMargin * safeMargin;
                         
                         const isSafe = (tx, tz) => {
@@ -5978,30 +5935,34 @@
                             return true;
                         };
 
-                        // Densidad CONTROLADA: Garantizar los 100 árboles si físicamente caben
-                        const maxTrees = 100; 
+                        // Densidad AUMENTADA: Hasta 350 árboles agrupados en bosques frondosos
+                        const maxTrees = 350; 
                         const validPositions = [];
-                        const minTreeDistSq = 9.0 * 9.0; // Separación de 9uds para permitir bosques densos
+                        const minTreeDistSq = 6.5 * 6.5; // Separación de 6.5uds para bosques mucho más densos
 
                         // 1. Crear "centros" o semillas de bosque para que se agrupen de forma natural
-                        const numClusters = 12; // Más semillas para encontrar huecos libres
+                        const numClusters = 24; // Más semillas para poblar todas las zonas libres del tablero
                         const forestCenters = [];
                         for(let i=0; i<numClusters; i++) {
                             forestCenters.push({
-                                x: center.x + (Math.random() - 0.5) * (boardW * 0.9),
-                                z: center.z + (Math.random() - 0.5) * (boardD * 0.9)
+                                x: center.x + (Math.random() - 0.5) * (boardW * 0.92),
+                                z: center.z + (Math.random() - 0.5) * (boardD * 0.92)
                             });
                         }
                         
-                        // 2. Algoritmo para buscar ubicaciones válidas agrupadas alrededor de los centros
-                        for(let i=0; i<maxTrees * 300; i++) { 
-                            const cluster = forestCenters[Math.floor(Math.random() * forestCenters.length)];
-                            const angle = Math.random() * Math.PI * 2;
-                            // Distribución en círculo: la raíz cuadrada agrupa de forma más natural sin concentrar todo en 1 punto
-                            const radius = Math.sqrt(Math.random()) * 55; 
-                            
-                            const tx = cluster.x + Math.cos(angle) * radius;
-                            const tz = cluster.z + Math.sin(angle) * radius;
+                        // 2. Algoritmo para buscar ubicaciones válidas agrupadas alrededor de los centros y zonas libres
+                        for(let i=0; i<25000; i++) { 
+                            let tx, tz;
+                            if (Math.random() < 0.75) {
+                                const cluster = forestCenters[Math.floor(Math.random() * forestCenters.length)];
+                                const angle = Math.random() * Math.PI * 2;
+                                const radius = Math.sqrt(Math.random()) * 70; 
+                                tx = cluster.x + Math.cos(angle) * radius;
+                                tz = cluster.z + Math.sin(angle) * radius;
+                            } else {
+                                tx = center.x + (Math.random() - 0.5) * (boardW - 12);
+                                tz = center.z + (Math.random() - 0.5) * (boardD - 12);
+                            }
                             
                             if (isSafe(tx, tz)) {
                                 // Comprobar que no esté muy cerca de otros árboles ya colocados
@@ -6304,18 +6265,23 @@
                     };
 
                     // LOOP DE RENDERIZADO (SOLO GRÁFICOS Y FÍSICA)
+                    let smoothDt = 1 / 60;
                     const animate = () => { 
                         animationId = requestAnimationFrame(animate); 
                         
                         // OPTIMIZACIÓN ANTITROMPICONES EXTREMA:
-                        // Usar el Delta de tiempo crudo (sin promedios) sincroniza perfectamente con el V-Sync de la pantalla.
-                        // Solo limitamos a 0.05s por si la pestaña pierde el foco.
-                        let dt = Math.min(clock.current.getDelta(), 0.05); 
+                        // Suavizado exponencial de delta time para absorber micro-picos de frame sin saltos bruscos.
+                        const rawDt = Math.min(clock.current.getDelta(), 0.05); 
+                        if (rawDt > 0) smoothDt = smoothDt * 0.75 + rawDt * 0.25;
+                        const dt = smoothDt;
 
                         if (cameraModeRef.current !== prevCamMode) {
                             if (cameraModeRef.current === 'race') {
                                 targetRadius = 250; // Vista panorámica
                                 targetPhi = Math.PI / 4; // Ángulo cenital
+                            } else if (cameraModeRef.current === '360') {
+                                targetRadius = 65; // Órbita 360º alrededor del coche
+                                targetPhi = Math.PI / 3.2;
                             }
                             prevCamMode = cameraModeRef.current;
                         }
@@ -6695,7 +6661,8 @@
                                         else _tan.set(0, 0, 1);
                                     } else {
                                         _tan.normalize();
-                                        car.lastValidTan = _tan.clone();
+                                        if (!car.lastValidTan) car.lastValidTan = new THREE.Vector3();
+                                        car.lastValidTan.copy(_tan);
                                     }
 
                                     car.worldPos.copy(_rallyPos);
@@ -6707,8 +6674,8 @@
                                     } else {
                                         pg.position.x = _rallyPos.x;
                                         pg.position.z = _rallyPos.z; 
-                                        // FIX AMORTIGUACIÓN: Suspensión realista y más rápida (35.0) para no dar botes visuales ni retrasarse
-                                        pg.position.y += (_rallyPos.y - pg.position.y) * Math.min(1.0, 35.0 * dt); 
+                                        // FIX AMORTIGUACIÓN: Suspensión realista frame-rate independent
+                                        pg.position.y += (_rallyPos.y - pg.position.y) * (1.0 - Math.exp(-35.0 * dt)); 
                                     }
 
                                     _dir.copy(_rallyPos).sub(_tan);
@@ -6721,10 +6688,9 @@
                                     }
 
                                     if (car.speed < 5.0) {
-                                        pg.quaternion.slerp(_targetRotation, Math.min(1.0, 10.0 * dt));
+                                        pg.quaternion.slerp(_targetRotation, 1.0 - Math.exp(-10.0 * dt));
                                     } else {
-                                        // Aumentado a 25.0 para que la nariz del coche siga estrictamente la curva sin lag elástico que genera tirones
-                                        pg.quaternion.slerp(_targetRotation, Math.min(1.0, 25.0 * dt)); 
+                                        pg.quaternion.slerp(_targetRotation, 1.0 - Math.exp(-25.0 * dt)); 
                                     }
                                 } else {
                                     let crossedFinish = false;
@@ -6816,7 +6782,10 @@
                                     else nxt = nxt % totalDist;
 
                                     // FIX CRÍTICO LATIGAZOS: Actualizar pieza actual tras mover car.distance y resetear el cambio ANTES de interpolar posiciones
-                                    let currentPiece = pieceMapRef.current.find(p => car.distance >= p.distStart && car.distance < p.distEnd) || pieceMapRef.current[0];
+                                    let currentPiece = cp;
+                                    if (!currentPiece || car.distance < currentPiece.distStart || car.distance >= currentPiece.distEnd) {
+                                        currentPiece = pieceMapRef.current.find(p => car.distance >= p.distStart && car.distance < p.distEnd) || pieceMapRef.current[0];
+                                    }
                                     if (currentPiece && car.lastPieceIndex !== currentPiece.index) { 
                                         car.lastPieceIndex = currentPiece.index; 
                                         if (car.isChanging) { car.isChanging = false; car.currentLane = car.targetLane; }
@@ -6869,7 +6838,8 @@
                                         else _tan.set(0,0,1);
                                     } else {
                                         _tan.normalize(); 
-                                        car.lastValidTan = _tan.clone();
+                                        if (!car.lastValidTan) car.lastValidTan = new THREE.Vector3();
+                                        car.lastValidTan.copy(_tan);
                                     }
                                     
                                     car.worldPos.copy(_fpos); 
@@ -6882,7 +6852,7 @@
                                         pg.position.x = _fpos.x;
                                         pg.position.z = _fpos.z; 
                                         // FIX AMORTIGUACIÓN
-                                        pg.position.y += (_fpos.y - pg.position.y) * Math.min(1.0, 35.0 * dt); 
+                                        pg.position.y += (_fpos.y - pg.position.y) * (1.0 - Math.exp(-35.0 * dt)); 
                                     }
                                     
                                     if (_tan.lengthSq() > 0.0001) {
@@ -6896,14 +6866,13 @@
                                         }
 
                                         if (car.speed < 5.0) {
-                                            pg.quaternion.slerp(_targetRotation, Math.min(1.0, 10.0 * dt));
+                                            pg.quaternion.slerp(_targetRotation, 1.0 - Math.exp(-10.0 * dt));
                                         } else {
-                                            // Aumentado a 25.0 para eliminar temblores de sincronización rotacional
-                                            pg.quaternion.slerp(_targetRotation, Math.min(1.0, 25.0 * dt)); 
+                                            pg.quaternion.slerp(_targetRotation, 1.0 - Math.exp(-25.0 * dt)); 
                                         }
                                     } else {
                                         _targetRotation.setFromUnitVectors(_zAxis, _tan);
-                                        pg.quaternion.slerp(_targetRotation, Math.min(1.0, 25.0 * dt)); // Tracking orgánico
+                                        pg.quaternion.slerp(_targetRotation, 1.0 - Math.exp(-25.0 * dt)); // Tracking orgánico
                                     }
                                     
                                     if (currentPiece) {
@@ -6956,35 +6925,49 @@
 
                                 if (car.id === selectedCarIdRef.current) {
                                     const worldOffset = trackGroup.position;
-                                    const worldP1 = car.worldPos.clone().add(worldOffset);
-                                    const forward = _tan.clone().normalize();
+                                    _worldP1.copy(car.worldPos).add(worldOffset);
+                                    _forward.copy(_tan).normalize();
                                     
-                                    if (forward.lengthSq() < 0.0001) pg.getWorldDirection(forward);
+                                    if (_forward.lengthSq() < 0.0001) pg.getWorldDirection(_forward);
 
                                     if (cameraModeRef.current === 'pilot') {
-                                        const targetPos = worldP1.clone().add(forward.clone().multiplyScalar(1.5)).add(new THREE.Vector3(0, 2.8, 0));   
-                                        const lookTarget = targetPos.clone().add(forward.clone().multiplyScalar(50));
-                                        camera.position.lerp(targetPos, 1 - Math.exp(-15 * dt)); 
-                                        camera.lookAt(lookTarget);
+                                        _targetPos.copy(_worldP1).addScaledVector(_forward, 1.5);
+                                        _targetPos.y += 2.8;
+                                        _lookTarget.copy(_targetPos).addScaledVector(_forward, 50);
+                                        camera.position.lerp(_targetPos, 1 - Math.exp(-15 * dt)); 
+                                        camera.lookAt(_lookTarget);
                                     } else if (cameraModeRef.current === 'hood') {
                                         // Cámara en el techo apuntando un poco hacia abajo para ver bien el capó del coche
-                                        const targetPos = worldP1.clone().sub(forward.clone().multiplyScalar(2.0)).add(new THREE.Vector3(0, 5.0, 0));   
-                                        const lookTarget = targetPos.clone().add(forward.clone().multiplyScalar(50)).sub(new THREE.Vector3(0, 2.0, 0));
-                                        camera.position.lerp(targetPos, 1 - Math.exp(-20 * dt)); 
-                                        camera.lookAt(lookTarget);
+                                        _targetPos.copy(_worldP1).addScaledVector(_forward, -2.0);
+                                        _targetPos.y += 5.0;
+                                        _lookTarget.copy(_targetPos).addScaledVector(_forward, 50);
+                                        _lookTarget.y -= 2.0;
+                                        camera.position.lerp(_targetPos, 1 - Math.exp(-20 * dt)); 
+                                        camera.lookAt(_lookTarget);
                                     } else if (cameraModeRef.current === 'front') {
                                         // Cámara por delante del coche (Leader cam), mirando hacia atrás para ver el morro
-                                        const targetPos = worldP1.clone().add(forward.clone().multiplyScalar(35.0)).add(new THREE.Vector3(0, 8.0, 0));   
-                                        const lookTarget = worldP1.clone().add(new THREE.Vector3(0, 2.0, 0));
-                                        camera.position.lerp(targetPos, 1 - Math.exp(-15 * dt)); 
-                                        camera.lookAt(lookTarget);
+                                        _targetPos.copy(_worldP1).addScaledVector(_forward, 35.0);
+                                        _targetPos.y += 8.0;
+                                        _lookTarget.copy(_worldP1);
+                                        _lookTarget.y += 2.0;
+                                        camera.position.lerp(_targetPos, 1 - Math.exp(-15 * dt)); 
+                                        camera.lookAt(_lookTarget);
                                     } else if (cameraModeRef.current === 'chase') {
-                                        const targetPos = worldP1.clone().sub(forward.clone().multiplyScalar(50)).add(new THREE.Vector3(0, 30, 0));     
-                                        camera.position.lerp(targetPos, 1 - Math.exp(-5 * dt)); 
-                                        cameraTarget.lerp(worldP1, 1 - Math.exp(-10 * dt)); 
+                                        _targetPos.copy(_worldP1).addScaledVector(_forward, -50);
+                                        _targetPos.y += 30;
+                                        camera.position.lerp(_targetPos, 1 - Math.exp(-5 * dt)); 
+                                        cameraTarget.lerp(_worldP1, 1 - Math.exp(-10 * dt)); 
                                         camera.lookAt(cameraTarget); 
+                                    } else if (cameraModeRef.current === '360') {
+                                        if (!isDragging) {
+                                            spherical.theta += 0.45 * dt;
+                                        }
+                                        cameraTarget.lerp(_worldP1, 1 - Math.exp(-10 * dt));
+                                        _camPos.setFromSpherical(spherical);
+                                        camera.position.copy(cameraTarget).add(_camPos);
+                                        camera.lookAt(cameraTarget);
                                     } else {
-                                        cameraTarget.lerp(new THREE.Vector3(0,0,0), 1 - Math.exp(-10 * dt)); 
+                                        cameraTarget.lerp(_origin, 1 - Math.exp(-10 * dt)); 
                                         _camPos.setFromSpherical(spherical);
                                         camera.position.copy(cameraTarget).add(_camPos); 
                                         camera.lookAt(cameraTarget);
@@ -7073,15 +7056,22 @@
                     return () => {
                         clearInterval(telemetryInterval);
                         window.removeEventListener('resize', onResize); 
+                        window.removeEventListener('mousemove', onMouseMove);
+                        window.removeEventListener('mouseup', onMouseUp);
+                        window.removeEventListener('touchmove', onTouchMove);
+                        window.removeEventListener('touchend', onTouchEnd);
                         if(renderer){ 
                             renderer.domElement.removeEventListener('mousedown', onMouseDown); 
+                            renderer.domElement.removeEventListener('wheel', onWheel);
+                            renderer.domElement.removeEventListener('touchstart', onTouchStart);
                             if(animationId) cancelAnimationFrame(animationId); 
                             renderer.dispose(); 
                         }
                     };
                 };
-                init3D(); 
+                const cleanup3D = init3D(); 
                 return () => { 
+                    if (cleanup3D) cleanup3D();
                 };
             }, [circuitData]); 
             
@@ -7661,6 +7651,22 @@
         function Slot3DPlayer() {
           const [lang, setLang] = useState(() => localStorage.getItem('slot_lang') || 'es');
           
+          // MANTENER SIEMPRE EN PANTALLA COMPLETA (AUTO-FULLSCREEN)
+          useEffect(() => {
+              const ensureFullscreen = () => {
+                  if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
+                      document.documentElement.requestFullscreen().catch(() => {});
+                  }
+              };
+              ensureFullscreen();
+              window.addEventListener('pointerdown', ensureFullscreen, { capture: true, passive: true });
+              window.addEventListener('keydown', ensureFullscreen, { capture: true, passive: true });
+              return () => {
+                  window.removeEventListener('pointerdown', ensureFullscreen, { capture: true });
+                  window.removeEventListener('keydown', ensureFullscreen, { capture: true });
+              };
+          }, []);
+
           const t = (key) => {
               if (TRANSLATIONS[lang] && TRANSLATIONS[lang][key]) return TRANSLATIONS[lang][key];
               return key;
