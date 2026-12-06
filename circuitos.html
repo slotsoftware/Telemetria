@@ -48,7 +48,8 @@
         html[lang="en"] span.lang-en { display: inline; }
 
         script { display: none !important; }
-        body { background-color: #161618; color: #f5f5f7; margin: 0; overflow: hidden; font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Inter', sans-serif; user-select: none; touch-action: none; -webkit-font-smoothing: antialiased; }
+        html, body, #root { width: 100%; height: 100dvh; margin: 0; padding: 0; overflow: hidden; }
+        body { background-color: #161618; color: #f5f5f7; font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Inter', sans-serif; user-select: none; touch-action: none; -webkit-font-smoothing: antialiased; }
         .hide-scrollbar::-webkit-scrollbar { display: none; }
         .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
         @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
@@ -168,7 +169,8 @@
         };
     </script>
 
-    <script type="text/babel" data-presets="react,env">
+    <!-- Se usa text/plain para evitar la autocompilación de Babel con compact: "auto" (límite de 500KB) -->
+    <script id="app-jsx" type="text/plain">
         const { useState, useEffect, useRef } = React;
 
         class ErrorBoundary extends React.Component {
@@ -340,8 +342,8 @@
             const [tag, attrs, children = []] = iconData;
             return <svg {...attrs} width={size} height={size} className={className} {...props}>{Array.isArray(children) && children.map(([childTag, childAttrs], index) => React.createElement(childTag, { ...childAttrs, key: index }))}</svg>;
         };
-        const icons = ['FilePlus','Trash2','Image','Fuel','Move','Zap','Bluetooth','RotateCw','X','Repeat','PenTool','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Square','FolderOpen','Save','FileText','Activity','Play','Pause','Flag','GitCommit','ZoomIn','ZoomOut','Crosshair','Undo2','Redo2','Layers','Clock','Hash','Plus','Minus','AlertTriangle', 'Cloud', 'CloudUpload', 'CloudDownload', 'Settings', 'Battery', 'Scale', 'Maximize', 'Minimize', 'User', 'Users', 'ChevronDown', 'Upload', 'FileJson', 'Eye', 'CheckCircle2', 'Github', 'Shield', 'MessageSquare', 'CheckSquare'].reduce((acc, name) => { acc[name] = (p) => <IconWrapper name={name} {...p} />; return acc; }, {});
-        const { FilePlus, Trash2, Image: ImageIcon, Fuel, Move, Zap, Bluetooth, RotateCw, X, Repeat, PenTool, ArrowUp, ArrowDown, ArrowLeft, ArrowRight, Square, FolderOpen, Save, FileText, Activity, Play, Pause, Flag, GitCommit, ZoomIn, ZoomOut, Crosshair, Undo2, Redo2, Layers, Clock, Hash, Plus, Minus, AlertTriangle, Cloud, CloudUpload, CloudDownload, Settings, Battery, Scale, Maximize, Minimize, User, Users, ChevronDown, Upload, FileJson, Eye, CheckCircle2, Github, Shield, MessageSquare, CheckSquare } = icons;
+        const icons = ['FilePlus','Trash2','Image','Fuel','Move','Zap','Bluetooth','RotateCw','X','Repeat','PenTool','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Square','FolderOpen','Save','FileText','Activity','Play','Pause','Flag','GitCommit','ZoomIn','ZoomOut','Crosshair','Undo2','Redo2','Layers','Clock','Hash','Plus','Minus','AlertTriangle', 'Cloud', 'CloudUpload', 'CloudDownload', 'Settings', 'Battery', 'Scale', 'Maximize', 'Minimize', 'User', 'Users', 'ChevronDown', 'Upload', 'FileJson', 'Eye', 'CheckCircle2', 'Github', 'Shield', 'MessageSquare', 'CheckSquare', 'Sparkles', 'Cpu', 'RefreshCw', 'Compass'].reduce((acc, name) => { acc[name] = (p) => <IconWrapper name={name} {...p} />; return acc; }, {});
+        const { FilePlus, Trash2, Image: ImageIcon, Fuel, Move, Zap, Bluetooth, RotateCw, X, Repeat, PenTool, ArrowUp, ArrowDown, ArrowLeft, ArrowRight, Square, FolderOpen, Save, FileText, Activity, Play, Pause, Flag, GitCommit, ZoomIn, ZoomOut, Crosshair, Undo2, Redo2, Layers, Clock, Hash, Plus, Minus, AlertTriangle, Cloud, CloudUpload, CloudDownload, Settings, Battery, Scale, Maximize, Minimize, User, Users, ChevronDown, Upload, FileJson, Eye, CheckCircle2, Github, Shield, MessageSquare, CheckSquare, Sparkles, Cpu, RefreshCw, Compass } = icons;
 
         const MotorSVG = ({ type, color, label }) => {
             return (
@@ -2545,7 +2547,7 @@
                 cat: { 'Rectas': 'Rectas', 'Curvas': 'Curvas', 'Digital': 'Digital', 'Boxes': 'Boxes', 'RALLY': 'RALLY', 'Kits': 'Kits' },
                 garage: { motorPower: 'MOTOR & POTENCIA', tires: 'NEUMÁTICOS & AGARRE', transmission: 'TRANSMISIÓN & DESARROLLO', gears: 'CORONAS', pinions: 'PIÑONES', digitalScale: 'BÁSCULA DIGITAL', powerSupply: 'FUENTE DS-3' },
                 report: { date: 'Fecha:', generated: 'Generado automáticamente', metrics: 'Métricas del Circuito', total: 'TOTAL PIEZAS', pPiece: 'Pieza', pCat: 'Categoría', pQty: 'Cantidad', pTotal: 'TOTAL', page: 'Página' },
-                tools: { move: 'MOVER TABLERO', save: 'GUARDAR', open: 'ABRIR', report: 'INFORME', board: 'TABLERO', bridges: 'PUENTES', community: 'COMUNIDAD', fullscreen: 'FULLSCREEN', publish: 'PUBLICAR', multilane: 'MULTI-CARRIL', stitch: 'COSER PISTA', borders: 'BORDES', chat: 'CHAT', branch: 'BIFURCACIÓN' },
+                tools: { move: 'MOVER TABLERO', save: 'GUARDAR', open: 'ABRIR', report: 'INFORME', board: 'TABLERO', autoCircuits: 'AUTO CIRCUITOS', bridges: 'PUENTES', community: 'COMUNIDAD', fullscreen: 'FULLSCREEN', publish: 'PUBLICAR', multilane: 'MULTI-CARRIL', stitch: 'COSER PISTA', borders: 'BORDES', chat: 'CHAT', branch: 'BIFURCACIÓN' },
                 actions: { undo: 'DESHACER', redo: 'REHACER', zoomOut: 'ALEJAR', center: 'CENTRAR', zoomIn: 'ACERCAR', sim: 'SIMULACIÓN', deco: 'DECORACION', clubs: 'CLUBS DE SLOT', multiselect: 'MULTI-SEL', game2d: 'GARAJE 3D', game3d: '3D GAME', new: 'NUEVO' },
                 board: { title: 'TABLERO', rect: 'Medidas (Rectángulo)', create: 'Crear Rectángulo', manual: 'Manual (Punto a Punto)', length: 'Longitud:', up: 'ARRIBA', down: 'ABAJO', left: 'IZQ', right: 'DER', close: 'CIERRE', clear: 'BORRAR', exit: 'SALIR DEL TABLERO' },
                 borders: { title: 'PIANOS Y BORDES', auto: 'Pianos Automáticos', autoDesc: 'Añade bordes exteriores en curvas.', paintLeft: 'Pintar Borde IZQ', paintRight: 'Pintar Borde DER', clear: 'Borrar Bordes Manuales', close: 'SALIR DE BORDES' },
@@ -2555,7 +2557,16 @@
                 modal: { open: 'ABRIR', src: 'Selecciona el origen del circuito:', pc: 'MI PC', cloud: 'NUBE (GITHUB)', select: 'Seleccionar Archivo', format: 'FORMATO SOPORTADO: JSON (TrackSchema v1.0)', repo: 'REPOSITORIO OFICIAL', none: 'Ningún archivo seleccionado', dl: 'DESCARGANDO...', analyzing: 'ANALIZANDO...', noPreview: 'VISTA PREVIA NO DISPONIBLE', pieces: 'PIEZAS', board: 'TABLERO', noBoard: 'SIN TABLERO', cancel: 'Cancelar', load: 'CARGAR CIRCUITO', noJson: 'No se encontraron circuitos .json en el repositorio.', connecting: 'Conectando...' },
                 communityModal: { title: 'COMUNIDAD SLOT', subtitle: 'Explora y juega circuitos de otros pilotos', load: 'JUGAR ESTE CIRCUITO', pieces: 'Pistas', loading: 'Cargando comunidad...', empty: 'Aún no hay circuitos. ¡Sé el primero en publicar!', author: 'Piloto', success: '¡Circuito publicado en la comunidad!', confirmDel: '¿Seguro que quieres borrar este circuito de la nube?' },
                 chat: { title: 'CHAT DE PILOTOS', placeholder: 'Escribe un mensaje...', loginReq: 'Inicia sesión o verifica tu correo.', empty: 'No hay mensajes aún. ¡Sé el primero en saludar!' },
-                auth: { loginBtn: 'INICIAR SESIÓN', logoutBtn: 'CERRAR SESIÓN', titleLogin: 'ACCESO PILOTOS', titleReg: 'NUEVA LICENCIA', email: 'Correo Electrónico', pass: 'Contraseña', name: 'Alias de Piloto', submitLogin: 'ENTRAR A BOXES', submitReg: 'OBTENER LICENCIA', switchReg: '¿No tienes cuenta? Regístrate', switchLogin: '¿Ya tienes cuenta? Entra aquí', reqLogin: 'Debes iniciar sesión para publicar en la comunidad.', forgotPass: '¿Olvidaste tu contraseña?', resetMsg: 'Te hemos enviado un enlace para recuperar tu contraseña.', verifyMsg: '¡Bienvenido a Track Telemetry! Te hemos enviado un enlace. REVISA TU CARPETA DE SPAM O CORREO NO DESEADO para verificar tu cuenta.', enterEmail: 'Introduce tu correo arriba para recuperar la contraseña.', reqVerify: '⛔ ACCESO DENEGADO\n\nPara mantener una comunidad sana y libre de bots, debes verificar tu correo electrónico.\n\nPor favor, REVISA TU BANDEJA DE ENTRADA O LA CARPETA DE SPAM para activar tu cuenta antes de acceder.', verifyCheck: 'ACTUALIZAR ESTADO' },
+                auth: {
+                    loginBtn: 'INICIAR SESIÓN', logoutBtn: 'CERRAR SESIÓN', titleLogin: 'ACCESO PILOTOS', titleReg: 'ALTA EN LA COMUNIDAD', email: 'Correo Electrónico', pass: 'Contraseña', name: 'Alias de Piloto', submitLogin: 'ENTRAR A BOXES', submitReg: 'ENTRAR EN LA COMUNIDAD', switchReg: '¿No tienes cuenta? Regístrate', switchLogin: '¿Ya tienes cuenta? Entra aquí', reqLogin: 'Debes iniciar sesión para publicar en la comunidad.', forgotPass: '¿Olvidaste tu contraseña?', resetMsg: 'Te hemos enviado un enlace para recuperar tu contraseña.', verifyMsg: '¡Bienvenido a Track Telemetry!', enterEmail: 'Introduce tu correo arriba para recuperar la contraseña.', reqVerify: 'Debes iniciar sesión para acceder a la comunidad.', verifyCheck: 'ACTUALIZAR ESTADO',
+                    tabLogin: 'Iniciar sesión', tabReg: 'Registrarse',
+                    tutBadge: 'GUÍA RÁPIDA', tutTitle: 'Cómo darte de alta en la comunidad', tutSubtitle: 'Sigue estos 4 sencillos pasos para publicar circuitos y chatear con otros pilotos:',
+                    step1Title: 'Pasa a la pestaña «Registrarse»', step1Desc: 'Haz clic en «Registrarse» arriba o pulsa el botón azul de abajo para abrir el alta.',
+                    step2Title: 'Elige tu Alias de Piloto', step2Desc: 'Escribe el apodo con el que se verán tus circuitos y mensajes en la comunidad.',
+                    step3Title: 'Añade tu correo y contraseña', step3Desc: 'Introduce un email válido y una contraseña de al menos 6 caracteres.',
+                    step4Title: 'Pulsa «Entrar en la Comunidad»', step4Desc: '¡Listo! Accederás al instante para publicar trazados, descargar pistas y usar el chat.',
+                    tutCta: 'Ir directo al Registro', tutReady: 'Publicar pistas · Descargar trazados · Chat en vivo'
+                },
                 alerts: { confirmNew: '¿Estás seguro de que quieres crear un circuito nuevo? Se borrará el diseño actual.', valid: 'El archivo seleccionado no es un circuito válido.', github: 'Error al descargar el circuito desde GitHub.', json: 'El archivo no parece ser un circuito válido.', read: 'Error al leer el archivo JSON.', sim: 'No se pudo iniciar la simulación. Comprueba las cookies/almacenamiento.', simMulti: 'El modo simulación 3D está optimizado para 2 carriles y solo mostrará tu trazado principal. Para visualizar circuitos de 4, 6 u 8 carriles al completo, utiliza el botón "CLUBS DE SLOT".', deco: 'No se pudo iniciar la decoración. Comprueba las cookies/almacenamiento.', pieces: '¡Añade pistas antes de generar el informe o publicar!', emptyGame: '¡Dibuja un circuito en el tablero antes de abrir el juego!', pdfLib: 'Error: Librería PDF no cargada.', pdfError: 'Error al generar el PDF. Revisa la consola.', decoMulti: 'El modo decoración actual está optimizado para 2 carriles. Solo se exportará tu trazado principal.', replaceMulti: 'Para sustituir pistas en modo Multi-Carril, elimina primero los carriles extra usando Deshacer.', welcomeEngine: '¡Bienvenido al nuevo Motor Absoluto!\n\nAhora puedes coger cualquier pieza, moverla, rotarla con el tirador azul y acercarla a otras pistas para que se peguen mágicamente.\n\nTus circuitos viejos se han migrado automáticamente a este nuevo sistema.' },
                 'Pack 3: Horquilla R1 90°': 'Pack 3: Horquilla R1 90°', 'Recta Std 34.5cm': 'Recta Std 34.5cm', 'Tercio 11.5cm': 'Tercio 11.5cm', 'Cuarto 8.6cm': 'Cuarto 8.6cm', 'Conexión Analog': 'Conexión Analog', 'Cambio X (69)': 'Cambio X (69)', 'Cambio Izq (69)': 'Cambio Izq (69)', 'Cambio Der (69)': 'Cambio Der (69)', 'Entrada Pit Carrera': 'Entrada Pit Carrera', 'Recta Pit 34.5': 'Recta Pit 34.5', 'Salida Pit Carrera': 'Salida Pit Carrera', 'R1 (60°)': 'R1 (60°)', 'R1 (30°)': 'R1 (30°)', 'R2 (30°)': 'R2 (30°)', 'R3 (30°)': 'R3 (30°)', 'R4 (15°)': 'R4 (15°)', 'Cambio Curva In': 'Cambio Curva In', 'Cambio Curva Out': 'Cambio Curva Out', 'Recta Cambio In': 'Recta Cambio In', 'Curva Cambio In': 'Curva Cambio In', 'Recta Cambio Out': 'Recta Cambio Out', 'Curva Cambio Out': 'Curva Cambio Out', 'Gran Chicane PT74': 'Gran Chicane PT74', 'Chicane In (PT74)': 'Chicane In (PT74)', 'Chicane Med (PT74)': 'Chicane Med (PT74)', 'Chicane Out (PT74)': 'Chicane Out (PT74)', 'Chicane Deslizante': 'Chicane Deslizante', 'Rotonda Inicio': 'Rotonda Inicio', 'Rotonda Final': 'Rotonda Final', 'Gran Chicane': 'Gran Chicane', 'Chicane In (360)': 'Chicane In (360)', 'Chicane Med (360)': 'Chicane Med (360)', 'Chicane Out (360)': 'Chicane Out (360)', 'Desvío Entrada': 'Desvío Entrada', 'Desvío Salida': 'Desvío Salida'
             },
@@ -2563,7 +2574,7 @@
                 cat: { 'Rectas': 'Straights', 'Curvas': 'Curves', 'Digital': 'Digital', 'Boxes': 'Pit Box', 'RALLY': 'RALLY', 'Kits': 'Kits', 'Cruces': 'Crossings' },
                 garage: { motorPower: 'MOTOR & POWER', tires: 'TIRES & GRIP', transmission: 'TRANSMISSION & GEARING', gears: 'CROWN GEARS', pinions: 'PINIONS', digitalScale: 'DIGITAL SCALE', powerSupply: 'POWER SUPPLY' },
                 report: { date: 'Date:', generated: 'Auto-generated', metrics: 'Track Metrics', total: 'TOTAL PIECES', pPiece: 'Piece', pCat: 'Category', pQty: 'Quantity', pTotal: 'TOTAL', page: 'Page' },
-                tools: { move: 'MOVE CANVAS', save: 'SAVE', open: 'OPEN', report: 'REPORT', board: 'BOARD', bridges: 'BRIDGES', community: 'COMMUNITY', fullscreen: 'FULLSCREEN', publish: 'PUBLISH', multilane: 'MULTI-LANE', stitch: 'STITCH TRACK', borders: 'BORDERS', chat: 'CHAT', branch: 'BRANCH' },
+                tools: { move: 'MOVE CANVAS', save: 'SAVE', open: 'OPEN', report: 'REPORT', board: 'BOARD', autoCircuits: 'AUTO TRACKS', bridges: 'BRIDGES', community: 'COMMUNITY', fullscreen: 'FULLSCREEN', publish: 'PUBLISH', multilane: 'MULTI-LANE', stitch: 'STITCH TRACK', borders: 'BORDERS', chat: 'CHAT', branch: 'BRANCH' },
                 actions: { undo: 'UNDO', redo: 'REDO', zoomOut: 'ZOOM OUT', center: 'CENTER', zoomIn: 'ZOOM IN', sim: 'SIMULATION', deco: 'DECORATION', clubs: 'SLOT CLUBS', multiselect: 'MULTI-SEL', game2d: '3D GARAGE', game3d: '3D GAME', new: 'NEW' },
                 board: { title: 'BOARD', rect: 'Dimensions (Rect)', create: 'Create Rectangle', manual: 'Manual (Point to Point)', length: 'Length:', up: 'UP', down: 'DOWN', left: 'LEFT', right: 'RIGHT', close: 'CLOSE', clear: 'CLEAR', exit: 'EXIT BOARD' },
                 borders: { title: 'KERBS & BORDERS', auto: 'Auto Kerbs', autoDesc: 'Adds outer borders on all curves.', paintLeft: 'Paint LEFT Kerb', paintRight: 'Paint RIGHT Kerb', clear: 'Clear Manual Kerbs', close: 'EXIT BORDERS' },
@@ -2573,7 +2584,16 @@
                 modal: { open: 'OPEN', src: 'Select circuit source:', pc: 'MY PC', cloud: 'CLOUD (GITHUB)', select: 'Select File', format: 'SUPPORTED FORMAT: JSON (TrackSchema v1.0)', repo: 'OFFICIAL REPOSITORY', none: 'No file selected', dl: 'DOWNLOADING...', analyzing: 'ANALIZING...', noPreview: 'PREVIEW UNAVAILABLE', pieces: 'PIEZAS', board: 'BOARD', noBoard: 'NO BOARD', cancel: 'Cancel', load: 'LOAD CIRCUIT', noJson: 'No .json circuits found in repository.', connecting: 'Connecting...' },
                 communityModal: { title: 'SLOT COMMUNITY', subtitle: 'Explore and play tracks from other racers', load: 'PLAY THIS TRACK', pieces: 'Pieces', loading: 'Loading community...', empty: 'No tracks yet. Be the first to publish!', author: 'Racer', success: 'Track published to the community!', confirmDel: 'Are you sure you want to delete your track?' },
                 chat: { title: 'RACERS CHAT', placeholder: 'Type a message...', loginReq: 'Log in or verify your email.', empty: 'No messages yet. Be the first to say hi!' },
-                auth: { loginBtn: 'LOGIN', logoutBtn: 'LOGOUT', titleLogin: 'RACER ACCESS', titleReg: 'NEW LICENSE', email: 'Email', pass: 'Password', name: 'Racer Alias', submitLogin: 'ENTER PITLANE', submitReg: 'GET LICENSE', switchReg: 'No account? Register', switchLogin: 'Already have an account? Login', reqLogin: 'You must log in to publish tracks.', forgotPass: 'Forgot your password?', resetMsg: 'We have sent you a password recovery link.', verifyMsg: 'Welcome to Track Telemetry! We sent you a link. PLEASE CHECK YOUR SPAM OR JUNK FOLDER to verify your account.', enterEmail: 'Enter your email above to recover your password.', reqVerify: '⛔ ACCESS DENIED\n\nTo maintain a healthy and bot-free community, you must verify your email.\n\nPlease CHECK YOUR INBOX OR SPAM FOLDER to activate your account before entering.', verifyCheck: 'REFRESH STATUS' },
+                auth: {
+                    loginBtn: 'LOGIN', logoutBtn: 'LOGOUT', titleLogin: 'RACER ACCESS', titleReg: 'JOIN THE COMMUNITY', email: 'Email', pass: 'Password', name: 'Racer Alias', submitLogin: 'ENTER PITLANE', submitReg: 'JOIN THE COMMUNITY', switchReg: 'No account? Register', switchLogin: 'Already have an account? Login', reqLogin: 'You must log in to publish tracks.', forgotPass: 'Forgot your password?', resetMsg: 'We have sent you a password recovery link.', verifyMsg: 'Welcome to Track Telemetry!', enterEmail: 'Enter your email above to recover your password.', reqVerify: 'Please sign in to access the community.', verifyCheck: 'REFRESH STATUS',
+                    tabLogin: 'Sign In', tabReg: 'Sign Up',
+                    tutBadge: 'QUICK GUIDE', tutTitle: 'How to join the community', tutSubtitle: 'Follow these 4 easy steps to publish tracks and chat with other racers:',
+                    step1Title: 'Switch to «Sign Up»', step1Desc: 'Click the «Sign Up» tab on the left or press the blue button below.',
+                    step2Title: 'Pick your Racer Alias', step2Desc: 'Enter the nickname that will appear on your published tracks and chat.',
+                    step3Title: 'Enter Email & Password', step3Desc: 'Use a valid email address and a password of at least 6 characters.',
+                    step4Title: 'Click «Join the Community»', step4Desc: 'Done! Instant access to publish circuits, download layouts and chat.',
+                    tutCta: 'Go directly to Sign Up', tutReady: 'Publish tracks · Download layouts · Live chat'
+                },
                 alerts: { confirmNew: 'Are you sure you want to create a new circuit? Current design will be lost.', valid: 'Selected file is not a valid circuit.', github: 'Error downloading circuit from GitHub.', json: 'File does not appear to be a valid circuit.', read: 'Error reading JSON file.', sim: 'Could not start simulation. Check cookies/storage.', simMulti: 'The 3D simulation mode is optimized for 2 lanes and will only show your main track. To view full 4, 6, or 8 lane circuits, use the "SLOT CLUBS" button.', deco: 'Could not start decoration. Check cookies/storage.', pieces: 'Add tracks before generating report!', emptyGame: 'Draw a track on the board before playing!', pdfLib: 'Error: PDF library not loaded.', pdfError: 'Error generating PDF. Check console.', decoMulti: 'The decoration mode is currently optimized for 2 lanes. Only your main track will be exported.', replaceMulti: 'To replace tracks in Multi-Lane mode, remove the extra lanes first using Undo.', welcomeEngine: '¡Bienvenido al nuevo Motor Absoluto!\n\nAhora puedes coger cualquier pieza, moverla, rotarla con el tirador azul y acercarla a otras pistas para que se peguen mágicamente.\n\nTus circuitos viejos se han migrado automáticamente a este nuevo sistema.' },
                 'Pack 3: Horquilla R1 90°': 'Pack 3: Hairpin Curve R1 90°', 'Recta Std 34.5cm': 'Std Straight 34.5cm', 'Tercio 11.5cm': '1/3 Straight 11.5cm', 'Cuarto 8.6cm': '1/4 Straight 8.6cm', 'Conexión Analog': 'Analog Powerbase', 'Cambio X (69)': 'Lane Change X (69)', 'Cambio Izq (69)': 'Left Lane Change (69)', 'Cambio Der (69)': 'Right Lane Change (69)', 'Entrada Pit Carrera': 'Pit Entry', 'Recta Pit 34.5': 'Pit Straight 34.5', 'Salida Pit Carrera': 'Pit Exit', 'R1 (60°)': 'R1 (60°)', 'R1 (30°)': 'R1 (30°)', 'R2 (30°)': 'R2 (30°)', 'R3 (30°)': 'R3 (30°)', 'R4 (15°)': 'R4 (15°)', 'Cambio Curva In': 'Curve Change In', 'Cambio Curva Out': 'Curve Change Out', 'Recta Cambio In': 'Straight Change In', 'Curva Cambio In': 'Arc Change In', 'Recta Cambio Out': 'Straight Change Out', 'Curva Cambio Out': 'Arc Change Out', 'Gran Chicane PT74': 'Grand Chicane PT74', 'Chicane In (PT74)': 'Chicane In (PT74)', 'Chicane Med (PT74)': 'Chicane Med (PT74)', 'Chicane Out (PT74)': 'Chicane Out (PT74)', 'Chicane Deslizante': 'Sliding Chicane', 'Rotonda Inicio': 'Start Loop', 'Rotonda Final': 'Turnaround Loop', 'Gran Chicane': 'Grand Chicane', 'Chicane In (360)': 'Chicane In (360)', 'Chicane Med (360)': 'Chicane Mid (360)', 'Chicane Out (360)': 'Chicane Out (360)', 'Desvío Entrada': 'Branch Entry', 'Desvío Salida': 'Branch Exit'
             }
@@ -2603,6 +2623,1140 @@
                 DrawEngine2D.renderTrack( ctx, absPieces, finalView, brandName, [], null, {current: new Map()}, circuit.boardPoints, circuit.boardClosed, { autoBorders: circuit.autoBorders || false } );
             }, [circuit]);
             return <canvas ref={canvasRef} width={400} height={200} className="w-full h-full object-contain opacity-80 group-hover:opacity-100 transition-opacity" />;
+        };
+
+        // =========================================================================
+        // MOTOR IA DE APRENDIZAJE COMUNITARIO Y GENERADOR EXACTO "AUTO CIRCUITOS"
+        // =========================================================================
+        const analyzeCommunityCircuits = (circuits = [], targetBrand = 'NINCO') => {
+            if (!Array.isArray(circuits) || circuits.length === 0) {
+                return {
+                    totalCircuits: 0,
+                    brandCircuits: 0,
+                    totalPiecesAnalyzed: 0,
+                    r1Ratio: 0.56,
+                    straightRatio: 0.43,
+                    bridgeRate: 0.34,
+                    techDensity: 0.18,
+                    avgPieces: 38,
+                    topStyle: 'Equilibrado Pro',
+                    learnedFromCloud: false
+                };
+            }
+
+            let weightSum = 0;
+            let brandCount = 0;
+            let totalPiecesCount = 0;
+            let wR1Ratio = 0;
+            let wStraightRatio = 0;
+            let wBridgeRate = 0;
+            let wTechDensity = 0;
+            let wPieces = 0;
+
+            circuits.forEach(c => {
+                if (!c || !Array.isArray(c.pieces) || c.pieces.length < 4) return;
+                const resolvedB = getResolvedBrand(c.brand, c.pieces);
+                const isSameBrand = resolvedB === targetBrand;
+                const w = isSameBrand ? 3.0 : 1.0;
+                if (isSameBrand) brandCount++;
+
+                const pcs = c.pieces;
+                totalPiecesCount += pcs.length;
+
+                let straights = 0, curves = 0, r1Curves = 0, techPcs = 0, hasElev = false;
+                pcs.forEach(p => {
+                    if (!p) return;
+                    if (p.elevation && Math.abs(p.elevation) >= 0.25) hasElev = true;
+                    if (p.type === 'straight') {
+                        straights++;
+                        if (p.subtype && ['crossing', 'digital_x', 'change_left', 'change_right', 'chicane_entry', 'chicane_middle', 'full_chicane', 'squeeze'].includes(p.subtype)) {
+                            techPcs++;
+                        }
+                    } else if (p.type === 'curve') {
+                        curves++;
+                        if ((p.radius && p.radius <= 20) || (p.id && p.id.includes('r1'))) r1Curves++;
+                        if (p.subtype === 'chicane_curve' || p.subtype === 'crossing_curve') techPcs++;
+                    }
+                });
+
+                const r1Share = curves > 0 ? r1Curves / curves : 0.5;
+                const straightShare = pcs.length > 0 ? straights / pcs.length : 0.42;
+                const techShare = pcs.length > 0 ? techPcs / pcs.length : 0.1;
+
+                wR1Ratio += r1Share * w;
+                wStraightRatio += straightShare * w;
+                wBridgeRate += (hasElev ? 1 : 0) * w;
+                wTechDensity += techShare * w;
+                wPieces += pcs.length * w;
+                weightSum += w;
+            });
+
+            if (weightSum === 0) {
+                return {
+                    totalCircuits: circuits.length, brandCircuits: 0, totalPiecesAnalyzed: 0,
+                    r1Ratio: 0.56, straightRatio: 0.43, bridgeRate: 0.34, techDensity: 0.18,
+                    avgPieces: 38, topStyle: 'Equilibrado Pro', learnedFromCloud: false
+                };
+            }
+
+            const r1Ratio = wR1Ratio / weightSum;
+            const straightRatio = wStraightRatio / weightSum;
+            const bridgeRate = wBridgeRate / weightSum;
+            const techDensity = wTechDensity / weightSum;
+            const avgPieces = Math.round(wPieces / weightSum);
+
+            let topStyle = 'Equilibrado Pro';
+            if (r1Ratio >= 0.58) topStyle = 'Técnico Curvas R1';
+            else if (straightRatio >= 0.48) topStyle = 'Alta Velocidad GP';
+            else if (bridgeRate >= 0.45) topStyle = 'Multinivel & Puentes';
+
+            return {
+                totalCircuits: circuits.length,
+                brandCircuits: brandCount,
+                totalPiecesAnalyzed: totalPiecesCount,
+                r1Ratio,
+                straightRatio,
+                bridgeRate,
+                techDensity,
+                avgPieces,
+                topStyle,
+                learnedFromCloud: true
+            };
+        };
+
+        const getBrandAutoSpec = (brandKey) => {
+            const def = TRACK_DEFINITIONS[brandKey] || TRACK_DEFINITIONS['NINCO'];
+            const plainStraights = def.pieces
+                .filter(p => p.type === 'straight' && !p.subtype && p.length > 0)
+                .sort((a, b) => b.length - a.length);
+
+            const plainCurves = def.pieces.filter(p => p.type === 'curve' && !p.subtype && p.radius > 0);
+            const radiiMap = new Map();
+            plainCurves.forEach(c => {
+                const key = Math.round(c.radius * 10) / 10;
+                if (!radiiMap.has(key)) radiiMap.set(key, []);
+                radiiMap.get(key).push(c);
+            });
+            const sortedRadii = Array.from(radiiMap.keys()).sort((a, b) => a - b);
+            const curveTiers = sortedRadii.map(r => ({
+                radius: r,
+                pieces: radiiMap.get(r).sort((a, b) => b.angle - a.angle)
+            }));
+
+            const rotondaDef = def.pieces.find(p => p.type === 'rotonda' || p.subtype === 'rotonda');
+            const analogConnect = def.pieces.find(p => p.subtype === 'analog_connect');
+            const crossingDef = def.pieces.find(p => p.subtype === 'crossing' && p.type === 'straight');
+
+            // Capacidades Digitales (incluye combinación SCX Clásico / Scalextric + SCX Advance)
+            let digitalSupport = 'none';
+            let digitalBrandKey = brandKey;
+            if (['NINCO', 'SCX_ADVANCE', 'CARRERA', 'SCALEXTRIC_UK'].includes(brandKey)) {
+                digitalSupport = 'native';
+            } else if (['SCX_CLASSIC', 'SCX_ANALOG'].includes(brandKey)) {
+                digitalSupport = 'combo_advance';
+                digitalBrandKey = 'SCX_ADVANCE';
+            }
+
+            const digDef = TRACK_DEFINITIONS[digitalBrandKey] || def;
+            const digConsole = digDef.pieces.find(p => p.subtype === 'digital_console' || p.subtype === 'connection');
+            const digChangers = digDef.pieces.filter(p => p.type === 'straight' && ['digital_x', 'change_left', 'change_right'].includes(p.subtype));
+
+            return {
+                brandKey,
+                def,
+                width: def.width,
+                straights: plainStraights,
+                std: plainStraights[0],
+                half: plainStraights[1] || plainStraights[0],
+                small: plainStraights[plainStraights.length - 1],
+                curveTiers,
+                r1: curveTiers[0],
+                r2: curveTiers[1] || curveTiers[0],
+                r3: curveTiers[2] || curveTiers[1] || curveTiers[0],
+                isCarrera: brandKey === 'CARRERA',
+                hasRotondas: Boolean(rotondaDef),
+                rotondaDef,
+                analogConnect,
+                crossingDef,
+                digitalSupport,
+                digitalBrandKey,
+                digConsole,
+                digChangers
+            };
+        };
+
+        // Resuelve la mejor combinación exacta de rectas del catálogo <= targetLen (o lo más cercana posible)
+        const solveStraightCombo = (targetLen, straights) => {
+            if (!straights || straights.length === 0 || targetLen <= 0.1) return { pieces: [], length: 0 };
+            const minL = straights[straights.length - 1].length;
+            if (targetLen < minL * 0.75) return { pieces: [], length: 0 };
+
+            let bestPieces = [];
+            let bestLen = 0;
+            let bestErr = targetLen;
+
+            // Búsqueda rápida controlada con hasta 3 tamaños principales
+            const s0 = straights[0];
+            const s1 = straights[1] || null;
+            const s2 = straights[2] || null;
+            const s3 = straights[3] || null;
+
+            const max0 = Math.min(24, Math.floor((targetLen + 0.5) / s0.length));
+            for (let c0 = max0; c0 >= Math.max(0, max0 - 2); c0--) {
+                const rem0 = targetLen - c0 * s0.length;
+                if (rem0 < -0.5) continue;
+                const max1 = s1 ? Math.min(4, Math.floor((rem0 + 0.5) / s1.length)) : 0;
+                for (let c1 = max1; c1 >= 0; c1--) {
+                    const rem1 = rem0 - (s1 ? c1 * s1.length : 0);
+                    if (rem1 < -0.5) continue;
+                    const max2 = s2 ? Math.min(3, Math.floor((rem1 + 0.5) / s2.length)) : 0;
+                    for (let c2 = max2; c2 >= 0; c2--) {
+                        const rem2 = rem1 - (s2 ? c2 * s2.length : 0);
+                        if (rem2 < -0.5) continue;
+                        const c3 = s3 ? Math.min(2, Math.max(0, Math.floor((rem2 + 0.5) / s3.length))) : 0;
+                        const total = c0 * s0.length + (s1 ? c1 * s1.length : 0) + (s2 ? c2 * s2.length : 0) + (s3 ? c3 * s3.length : 0);
+                        const err = Math.abs(targetLen - total);
+                        if (total <= targetLen + 0.6 && err < bestErr - 0.01) {
+                            bestErr = err;
+                            bestLen = total;
+                            bestPieces = [];
+                            for (let i = 0; i < c0; i++) bestPieces.push(s0);
+                            for (let i = 0; i < c1; i++) bestPieces.push(s1);
+                            for (let i = 0; i < c2; i++) bestPieces.push(s2);
+                            for (let i = 0; i < c3; i++) bestPieces.push(s3);
+                        }
+                    }
+                }
+            }
+            return { pieces: bestPieces, length: bestLen };
+        };
+
+        // Reparte un array de piezas rectas en N grupos de suma exacta igual al total original
+        const splitStraightMultiset = (arr, partsCount, weights = null) => {
+            const groups = Array.from({ length: partsCount }, () => []);
+            const sums = new Array(partsCount).fill(0);
+            const total = arr.reduce((a, p) => a + p.length, 0);
+            const targetW = weights && weights.length === partsCount
+                ? weights.map(w => (w / weights.reduce((a, b) => a + b, 0)) * total)
+                : new Array(partsCount).fill(total / partsCount);
+
+            const sorted = [...arr].sort((a, b) => b.length - a.length);
+            sorted.forEach(p => {
+                let bestIdx = 0;
+                let maxDeficit = -Infinity;
+                for (let i = 0; i < partsCount; i++) {
+                    const deficit = targetW[i] - sums[i];
+                    if (deficit > maxDeficit) {
+                        maxDeficit = deficit;
+                        bestIdx = i;
+                    }
+                }
+                groups[bestIdx].push(p);
+                sums[bestIdx] += p.length;
+            });
+            return groups;
+        };
+
+        const createAutoTrackBuilder = (spec) => {
+            let cx = 0, cy = 0, rot = 0;
+            const list = [];
+            let seq = 1;
+
+            const pushPiece = (pieceDef, extra = {}) => {
+                const p = {
+                    ...pieceDef,
+                    brandKey: extra.brandKey || pieceDef.brandKey || spec.brandKey,
+                    direction: extra.direction || 'left',
+                    elevation: extra.elevation || 0,
+                    x: cx,
+                    y: cy,
+                    rot: rot,
+                    invert: false,
+                    uid: Date.now() + (seq++) * 0.001 + Math.random() * 0.0001
+                };
+                list.push(p);
+                const geo = getPieceGeometry(p);
+                if (geo) {
+                    cx = geo.outX;
+                    cy = geo.outY;
+                    rot = geo.outAngle;
+                }
+                return p;
+            };
+
+            const addStraights = (arr, elev = 0) => {
+                arr.forEach(pDef => pushPiece(pDef, { elevation: elev }));
+            };
+
+            const getCurveSet = (tierIdx, totalDeg) => {
+                const tier = spec.curveTiers[Math.min(tierIdx, spec.curveTiers.length - 1)] || spec.r1;
+                const result = [];
+                let rem = totalDeg;
+                let guard = 0;
+                while (rem > 0.2 && guard < 24) {
+                    guard++;
+                    const chosen = tier.pieces.find(c => c.angle <= rem + 0.05) || tier.pieces[tier.pieces.length - 1];
+                    result.push(chosen);
+                    rem -= chosen.angle;
+                }
+                return { pieces: result, radius: tier.radius };
+            };
+
+            const addTurn = (tierIdx, totalDeg, dir = 'right', elev = 0) => {
+                const { pieces: cList } = getCurveSet(tierIdx, totalDeg);
+                cList.forEach(cDef => pushPiece(cDef, { direction: dir, elevation: elev }));
+            };
+
+            const addUPocket = (tierIdx, depthArr, widthArr, dipDir = 'right', elev = 0) => {
+                const oppDir = dipDir === 'right' ? 'left' : 'right';
+                addTurn(tierIdx, 90, dipDir, elev);
+                addStraights(depthArr, elev);
+                addTurn(tierIdx, 90, oppDir, elev);
+                addStraights(widthArr, elev);
+                addTurn(tierIdx, 90, oppDir, elev);
+                addStraights(depthArr, elev);
+                addTurn(tierIdx, 90, dipDir, elev);
+            };
+
+            const addRotonda = (elev = 0) => {
+                if (spec.rotondaDef) {
+                    pushPiece(spec.rotondaDef, { direction: 'left', elevation: elev });
+                }
+            };
+
+            const getLengthMeters = () => {
+                let total = 0;
+                list.forEach(p => {
+                    if (p.type === 'straight') total += p.length;
+                    else if (p.type === 'curve') total += (Math.abs(p.angle) / 360) * 2 * Math.PI * Math.abs(p.radius);
+                    else if (p.type === 'rotonda' || p.subtype === 'rotonda') total += 20 + Math.PI * (p.radius || 15);
+                });
+                return total / 100;
+            };
+
+            const applyDigitalUpgrades = () => {
+                if (spec.digitalSupport === 'none' || !spec.digConsole) return false;
+                let consolePlaced = false;
+                let changersPlaced = 0;
+
+                // 1. Insertar centralita / Bluetooth en una recta a nivel 0
+                for (let i = 0; i < list.length; i++) {
+                    const p = list[i];
+                    if (p.type === 'straight' && !p.subtype && Math.abs(p.elevation || 0) < 0.01) {
+                        if (Math.abs(p.length - spec.digConsole.length) < 1.2) {
+                            list[i] = { ...p, ...spec.digConsole, brandKey: spec.digitalBrandKey, x: p.x, y: p.y, rot: p.rot, elevation: p.elevation, uid: p.uid };
+                            consolePlaced = true;
+                            break;
+                        } else if (spec.brandKey === 'NINCO' && Math.abs(p.length - 40) < 0.5 && Math.abs(spec.digConsole.length - 20) < 0.5) {
+                            const halfStr = spec.half;
+                            const p1 = { ...spec.digConsole, brandKey: 'NINCO', x: p.x, y: p.y, rot: p.rot, elevation: p.elevation, direction: 'left', invert: false, uid: p.uid };
+                            const g1 = getPieceGeometry(p1);
+                            const p2 = { ...halfStr, brandKey: 'NINCO', x: g1.outX, y: g1.outY, rot: g1.outAngle, elevation: p.elevation, direction: 'left', invert: false, uid: p.uid + 0.5 };
+                            list.splice(i, 1, p1, p2);
+                            consolePlaced = true;
+                            break;
+                        }
+                    }
+                }
+
+                // 2. Insertar cambios de carril digitales en rectas libres
+                if (spec.digChangers.length > 0) {
+                    const primaryChanger = spec.digChangers[0];
+                    for (let i = 0; i < list.length && changersPlaced < 3; i++) {
+                        const p = list[i];
+                        if (p.type !== 'straight' || p.subtype || Math.abs(p.elevation || 0) >= 0.25) continue;
+
+                        if (Math.abs(p.length - primaryChanger.length) < 1.2) {
+                            const ch = spec.digChangers[changersPlaced % spec.digChangers.length];
+                            list[i] = { ...p, ...ch, brandKey: spec.digitalBrandKey, x: p.x, y: p.y, rot: p.rot, elevation: p.elevation, uid: p.uid };
+                            changersPlaced++;
+                            i += 3;
+                        } else if (i + 1 < list.length) {
+                            const pNext = list[i + 1];
+                            if (pNext.type === 'straight' && !pNext.subtype && Math.abs(pNext.elevation || 0) < 0.25 && getAngleDiff(p.rot, pNext.rot) < 0.05) {
+                                const combinedLen = p.length + pNext.length;
+                                if (Math.abs(combinedLen - primaryChanger.length) < 1.2) {
+                                    const ch = spec.digChangers[changersPlaced % spec.digChangers.length];
+                                    const merged = { ...ch, brandKey: spec.digitalBrandKey, x: p.x, y: p.y, rot: p.rot, elevation: p.elevation, direction: 'left', invert: false, uid: p.uid };
+                                    list.splice(i, 2, merged);
+                                    changersPlaced++;
+                                    i += 3;
+                                }
+                            }
+                        }
+                    }
+                }
+                return consolePlaced;
+            };
+
+            const applyAnalogDetails = (wantCrossings = false) => {
+                // Inserta pista de conexiones analógica
+                if (spec.analogConnect) {
+                    const idx = list.findIndex(p => p.type === 'straight' && !p.subtype && Math.abs(p.elevation || 0) < 0.01 && Math.abs(p.length - spec.analogConnect.length) < 1.0);
+                    if (idx !== -1) {
+                        const p = list[idx];
+                        list[idx] = { ...p, ...spec.analogConnect, brandKey: spec.brandKey, x: p.x, y: p.y, rot: p.rot, elevation: p.elevation, uid: p.uid };
+                    }
+                }
+                // Si se piden cruces analógicos, SIEMPRE añadimos 2 (par) para no crear carril único Möbius
+                if (wantCrossings && spec.crossingDef) {
+                    const candidates = [];
+                    list.forEach((p, idx) => {
+                        if (p.type === 'straight' && !p.subtype && Math.abs(p.elevation || 0) < 0.01 && Math.abs(p.length - spec.crossingDef.length) < 1.0) {
+                            candidates.push(idx);
+                        }
+                    });
+                    if (candidates.length >= 2) {
+                        const i1 = candidates[0];
+                        const i2 = candidates[Math.floor(candidates.length / 2)];
+                        [i1, i2].forEach(idx => {
+                            const p = list[idx];
+                            list[idx] = { ...p, ...spec.crossingDef, brandKey: spec.brandKey, x: p.x, y: p.y, rot: p.rot, elevation: p.elevation, uid: p.uid };
+                        });
+                    }
+                }
+            };
+
+            // Aplica rampa suave progresiva en pasos exactos de 0.25
+            const applyElevationProfile = (targets) => {
+                // targets: array de { startIdx, endIdx, peak }
+                const n = list.length;
+                if (n === 0) return;
+                const elevs = new Array(n).fill(0);
+
+                targets.forEach(({ peakStart, peakEnd, rampUpStart, rampDownEnd, peak }) => {
+                    for (let i = peakStart; i <= peakEnd; i++) {
+                        elevs[(i + n) % n] = Math.max(elevs[(i + n) % n], peak);
+                    }
+                    const upCount = peakStart - rampUpStart;
+                    if (upCount > 0) {
+                        for (let k = 0; k < upCount; k++) {
+                            const ratio = (k + 1) / (upCount + 1);
+                            const val = Math.round(ratio * peak * 4) / 4;
+                            const idx = (rampUpStart + k + n) % n;
+                            elevs[idx] = Math.max(elevs[idx], val);
+                        }
+                    }
+                    const downCount = rampDownEnd - peakEnd;
+                    if (downCount > 0) {
+                        for (let k = 0; k < downCount; k++) {
+                            const ratio = 1 - (k + 1) / (downCount + 1);
+                            const val = Math.round(ratio * peak * 4) / 4;
+                            const idx = (peakEnd + 1 + k + n) % n;
+                            elevs[idx] = Math.max(elevs[idx], val);
+                        }
+                    }
+                });
+
+                list.forEach((p, idx) => {
+                    p.elevation = Math.round(elevs[idx] * 4) / 4;
+                });
+            };
+
+            const finalize = (meta, boardW, boardH, isDigital, isRally, wantCrossings = false) => {
+                if (isDigital) {
+                    applyDigitalUpgrades();
+                } else {
+                    applyAnalogDetails(wantCrossings);
+                }
+
+                let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+                const borderPad = isRally ? 2.0 : (spec.def.borderWidth || 5.0);
+                const expandPoint = (px, py, pad) => {
+                    if (px - pad < minX) minX = px - pad;
+                    if (px + pad > maxX) maxX = px + pad;
+                    if (py - pad < minY) minY = py - pad;
+                    if (py + pad > maxY) maxY = py + pad;
+                };
+
+                list.forEach(p => {
+                    const g = getPieceGeometry(p);
+                    if (!g) return;
+                    const isSingle = p.subtype && p.subtype.includes('single_lane');
+                    const halfTrack = (isSingle ? spec.width * 0.25 : spec.width * 0.5) + borderPad;
+
+                    if (p.type === 'rotonda' || p.subtype === 'rotonda' || p.subtype === 'rotonda_connect') {
+                        const r = p.radius || 15.0;
+                        const loopCenterX = r * 1.3 + 1.0;
+                        expandPoint(g.inX, g.inY, spec.width * 0.5 + 2.0);
+                        for (let a = -Math.PI / 2; a <= Math.PI / 2 + 0.01; a += Math.PI / 8) {
+                            const lx = loopCenterX + r * Math.cos(a);
+                            const ly = r * Math.sin(a);
+                            const wx = p.x + lx * Math.cos(p.rot) - ly * Math.sin(p.rot);
+                            const wy = p.y + lx * Math.sin(p.rot) + ly * Math.cos(p.rot);
+                            expandPoint(wx, wy, spec.width * 0.25 + 2.5);
+                        }
+                    } else if (p.type === 'curve') {
+                        const r = Math.abs(p.radius || 30);
+                        const isLeft = p.direction === 'left';
+                        const cyLocal = isLeft ? -r : r;
+                        const startA = isLeft ? Math.PI / 2 : -Math.PI / 2;
+                        const sweep = (p.angle * Math.PI / 180) * (isLeft ? -1 : 1);
+                        const steps = Math.max(4, Math.ceil(Math.abs(p.angle) / 15));
+                        for (let s = 0; s <= steps; s++) {
+                            const ang = startA + (sweep * s) / steps;
+                            const lx = r * Math.cos(ang);
+                            const ly = cyLocal + r * Math.sin(ang);
+                            const wx = p.x + lx * Math.cos(p.rot) - ly * Math.sin(p.rot);
+                            const wy = p.y + lx * Math.sin(p.rot) + ly * Math.cos(p.rot);
+                            expandPoint(wx, wy, halfTrack);
+                        }
+                    } else {
+                        const len = p.length || 0;
+                        const shift = p.shiftY || 0;
+                        for (let s = 0; s <= 4; s++) {
+                            const t = s / 4;
+                            const lx = len * t;
+                            const ly = shift * t;
+                            const wx = p.x + lx * Math.cos(p.rot) - ly * Math.sin(p.rot);
+                            const wy = p.y + lx * Math.sin(p.rot) + ly * Math.cos(p.rot);
+                            expandPoint(wx, wy, halfTrack);
+                        }
+                    }
+                });
+
+                const realW = Math.max(10, maxX - minX);
+                const realH = Math.max(10, maxY - minY);
+                const shiftX = -((minX + maxX) / 2);
+                const shiftY = -((minY + maxY) / 2);
+
+                list.forEach(p => {
+                    p.x = Number((p.x + shiftX).toFixed(3));
+                    p.y = Number((p.y + shiftY).toFixed(3));
+                });
+
+                const boardPoints = [
+                    { x: -boardW / 2, y: -boardH / 2 },
+                    { x: boardW / 2, y: -boardH / 2 },
+                    { x: boardW / 2, y: boardH / 2 },
+                    { x: -boardW / 2, y: boardH / 2 }
+                ];
+
+                // Error de cierre verificado
+                let closureErrorCm = 0;
+                if (!isRally && list.length >= 2) {
+                    const gFirst = getPieceGeometry(list[0]);
+                    const gLast = getPieceGeometry(list[list.length - 1]);
+                    if (gFirst && gLast) {
+                        closureErrorCm = Math.hypot(gFirst.inX - gLast.outX, gFirst.inY - gLast.outY);
+                    }
+                }
+
+                // Resumen de piezas para inspección rápida
+                const partsMap = {};
+                list.forEach(p => {
+                    const key = p.label || p.id;
+                    partsMap[key] = (partsMap[key] || 0) + 1;
+                });
+                const partsSummary = Object.entries(partsMap).sort((a, b) => b[1] - a[1]);
+
+                const fillW = Math.min(1, realW / boardW);
+                const fillH = Math.min(1, realH / boardH);
+                const utilizationPct = Math.min(99, Math.max(25, Math.round(fillW * fillH * 100)));
+
+                return {
+                    ...meta,
+                    brand: spec.brandKey,
+                    isComboDigital: isDigital && spec.digitalSupport === 'combo_advance',
+                    pieces: list,
+                    boardPoints,
+                    boardClosed: true,
+                    autoBorders: !isRally,
+                    realW: Math.round(realW),
+                    realH: Math.round(realH),
+                    lengthMeters: getLengthMeters().toFixed(2),
+                    pieceCount: list.length,
+                    utilizationPct,
+                    fitsBoard: realW <= boardW + 0.2 && realH <= boardH + 0.2,
+                    closureErrorCm: Number(closureErrorCm.toFixed(2)),
+                    partsSummary
+                };
+            };
+
+            return {
+                list,
+                pushPiece,
+                addStraights,
+                addTurn,
+                addUPocket,
+                addRotonda,
+                applyElevationProfile,
+                finalize,
+                getCursor: () => ({ x: cx, y: cy, rot }),
+                getCount: () => list.length
+            };
+        };
+
+        // Genera exactamente 5 opciones distintas calibradas con el aprendizaje comunitario y garantizadas dentro del tablero
+        const generateAutoCircuitOptions = ({ brandKey, boardW, boardH, modelStyle, levels, seed = 0, aiProfile }) => {
+            const spec = getBrandAutoSpec(brandKey);
+            const W = Math.max(100, Math.min(1200, Number(boardW) || 244));
+            const H = Math.max(80, Math.min(1000, Number(boardH) || 122));
+            const isDigital = modelStyle === 'digital';
+            const isRally = modelStyle === 'rally';
+
+            if (isRally && !spec.hasRotondas) {
+                return {
+                    unsupported: 'rally',
+                    title: `${spec.def.name} no dispone de rotondas de Rally`,
+                    desc: 'Para generar tramos de Rally con rotondas de ida y vuelta necesitas una marca con pistas de rotonda en su catálogo oficial.',
+                    suggestedBrands: ['NINCO', 'SCX_ANALOG'],
+                    options: []
+                };
+            }
+
+            if (isDigital && spec.digitalSupport === 'none') {
+                return {
+                    unsupported: 'digital',
+                    title: `${spec.def.name} es un sistema exclusivamente Analógico`,
+                    desc: 'Esta marca no dispone de centralita ni cambios de carril digitales compatibles. Selecciona una marca Digital o combinable (SCX + Advance).',
+                    suggestedBrands: ['NINCO', 'SCX_ADVANCE', 'CARRERA', 'SCALEXTRIC_UK'],
+                    options: []
+                };
+            }
+
+            const R1 = spec.r1.radius;
+            const R2 = spec.r2.radius;
+            const R3 = spec.r3.radius;
+            const borderPad = isRally ? 2.0 : (spec.def.borderWidth || 5.0);
+            const outerMargin = spec.width + 2 * borderPad + 3.0;
+            const availW = W - outerMargin;
+            const availH = H - outerMargin;
+            const preferR1 = (aiProfile?.r1Ratio || 0.56) >= 0.52 || modelStyle === 'tech';
+
+            // Comprobar dimensiones mínimas físicas del catálogo de la marca
+            const minLoopDim = Math.ceil(2 * R1 + outerMargin);
+            const minBridgeH = Math.ceil(4 * R1 + outerMargin);
+            if (!isRally && (availW < 2 * R1 || availH < 2 * R1)) {
+                return {
+                    unsupported: 'size',
+                    title: `Tablero demasiado estrecho para ${spec.def.name}`,
+                    desc: `Con el ancho de vía (${spec.width} cm) y curvas interiores R1 (${R1.toFixed(1)} cm) de ${spec.def.name}, el circuito cerrado mínimo requiere al menos ${minLoopDim} × ${minLoopDim} cm.`,
+                    suggestedSize: { w: Math.max(W, minLoopDim + 20), h: Math.max(H, minLoopDim + 10) },
+                    suggestedBrands: [],
+                    options: []
+                };
+            }
+            if (!isRally && levels >= 2 && availH < 4 * R1) {
+                return {
+                    unsupported: 'size',
+                    title: `Alto insuficiente para ${levels} niveles en ${spec.def.name}`,
+                    desc: `Un trazado con puente elevado en ${spec.def.name} necesita al menos ${minBridgeH} cm de largo/alto para alojar ambos bucles dentro del tablero.`,
+                    suggestedSize: { w: Math.max(W, minBridgeH + 40), h: Math.max(H, minBridgeH + 10) },
+                    suggestedBrands: [],
+                    options: []
+                };
+            }
+
+            const options = [];
+
+            // -----------------------------------------------------------------
+            // MODO RALLY CON ROTONDAS (5 TRAMOS DE IDA Y VUELTA, 1-3 NIVELES)
+            // -----------------------------------------------------------------
+            if (isRally) {
+                const rotRad = spec.rotondaDef?.radius || R1;
+                const getMaxRows = (rad) => Math.max(2, Math.floor((H - spec.width - 6) / (2 * rad)) + 1);
+                const maxRowsR1 = Math.min(6, getMaxRows(R1));
+                const maxRowsR2 = Math.min(4, getMaxRows(R2));
+
+                const buildRallyOption = (cfg, idx) => {
+                    const rad = cfg.tier === 0 ? R1 : R2;
+                    const sideOverhang = Math.max(1 + 2.3 * rotRad + spec.width * 0.25 + 2.5, rad + spec.width * 0.5 + 2.0);
+                    let straightTarget = Math.max(0, W - 2 * sideOverhang - 3.0);
+                    let rowsCount = Math.max(2, Math.min(cfg.rows, getMaxRows(rad)));
+
+                    for (let attempt = 0; attempt < 6; attempt++) {
+                        const mainStr = solveStraightCombo(straightTarget, spec.straights);
+                        const bClean = createAutoTrackBuilder(spec);
+                        const startRot = { ...spec.rotondaDef, brandKey: spec.brandKey, direction: 'left', elevation: 0, x: 0, y: 0, rot: Math.PI, invert: false, uid: Date.now() + Math.random() };
+                        bClean.list.push(startRot);
+
+                        for (let r = 0; r < rowsCount; r++) {
+                            const rowStr = cfg.zigzag && r % 2 === 1
+                                ? solveStraightCombo(Math.max(0, straightTarget * 0.72), spec.straights)
+                                : mainStr;
+                            bClean.addStraights(rowStr.pieces, 0);
+                            if (r < rowsCount - 1) {
+                                const dir = r % 2 === 0 ? 'right' : 'left';
+                                bClean.addTurn(cfg.tier, 180, dir, 0);
+                            }
+                        }
+                        bClean.addRotonda(0);
+
+                        if (levels >= 2 && bClean.getCount() >= 8) {
+                            const n = bClean.getCount();
+                            const peak = levels === 3 ? 2.0 : 1.0;
+                            bClean.applyElevationProfile([{
+                                rampUpStart: Math.floor(n * 0.2),
+                                peakStart: Math.floor(n * 0.42),
+                                peakEnd: Math.floor(n * 0.58),
+                                rampDownEnd: Math.floor(n * 0.82),
+                                peak
+                            }]);
+                        }
+
+                        const res = bClean.finalize({
+                            id: `rally_${idx}`,
+                            name: cfg.name,
+                            tag: cfg.tag,
+                            subtitle: `${rowsCount} pasadas · Tramo Rally ${levels}N`,
+                            aiBadge: cfg.aiBadge,
+                            aiMatch: cfg.aiBadge ? 97 : 84 + ((idx * 3 + seed) % 10)
+                        }, W, H, false, true, false);
+
+                        if (res.fitsBoard) return res;
+                        if (res.realW > W) straightTarget = Math.max(0, straightTarget - (res.realW - W + 4));
+                        if (res.realH > H && rowsCount > 2) rowsCount--;
+                    }
+                    return null;
+                };
+
+                const canUseR2Rally = (H - spec.width - 6) >= 2 * R2 && (W - 2 * Math.max(1 + 2.3 * rotRad + spec.width * 0.25 + 2.5, R2 + spec.width * 0.5 + 2.0)) >= 0;
+                const rallyConfigs = [
+                    { name: 'Rally Montecarlo', tag: 'Horquillas R1', tier: 0, rows: Math.min(4, maxRowsR1), zigzag: false, aiBadge: false },
+                    { name: 'Rally Finlandia', tag: canUseR2Rally ? 'Rápido R2' : 'Fluido R1', tier: canUseR2Rally ? 1 : 0, rows: canUseR2Rally ? Math.min(3, maxRowsR2) : Math.max(2, maxRowsR1 - 1), zigzag: false, aiBadge: false },
+                    { name: 'Rally Córcega', tag: '10.000 Curvas', tier: 0, rows: maxRowsR1, zigzag: true, aiBadge: false },
+                    { name: 'Rally Cataluña', tag: 'Asfalto Mixto', tier: (seed % 2 === 1 && canUseR2Rally) ? 1 : 0, rows: Math.max(2, maxRowsR1 - 1), zigzag: true, aiBadge: false },
+                    { name: 'Rally IA Comunidad', tag: `ADN: ${aiProfile?.topStyle || 'Pro'}`, tier: (preferR1 || !canUseR2Rally) ? 0 : 1, rows: maxRowsR1, zigzag: (aiProfile?.techDensity || 0.15) > 0.12, aiBadge: true }
+                ];
+
+                rallyConfigs.forEach((cfg, idx) => {
+                    const built = buildRallyOption(cfg, idx);
+                    if (built) options.push(built);
+                });
+
+                if (options.length === 0) {
+                    const minRW = Math.ceil(2 * (1 + 2.3 * rotRad + spec.width * 0.25 + 3) + spec.std.length + 6);
+                    const minRH = Math.ceil(2 * R1 + spec.width + 8);
+                    return {
+                        unsupported: 'size',
+                        title: `Tablero demasiado pequeño para Rally ${spec.def.name}`,
+                        desc: `Las dos rotondas y el giro de 180° requieren al menos ${minRW} × ${minRH} cm dentro del tablero.`,
+                        suggestedSize: { w: Math.max(W, minRW), h: Math.max(H, minRH) },
+                        suggestedBrands: [],
+                        options: []
+                    };
+                }
+
+                return { unsupported: null, options };
+            }
+
+            // -----------------------------------------------------------------
+            // MODO 1 NIVEL (5 CIRCUITOS PLANOS CERRADOS ESTRICTAMENTE DENTRO DEL TABLERO)
+            // -----------------------------------------------------------------
+            if (levels === 1) {
+                const buildPocketLoop = ({ name, tag, subtitle, cornerTier, pocketTier, topPockets, sidePockets, staggerOffset = 0, diagonalEnds = false, wantCrossings = false, aiBadge = false, aiMatch = 88 }) => {
+                    let curCornerTier = cornerTier;
+                    let curTopPockets = topPockets;
+                    let curSidePockets = sidePockets;
+                    let curDiag = diagonalEnds;
+                    let shrinkW = 0;
+                    let shrinkH = 0;
+
+                    for (let attempt = 0; attempt < 8; attempt++) {
+                        const b = createAutoTrackBuilder(spec);
+                        const Rc = curCornerTier === 2 ? R3 : (curCornerTier === 1 ? R2 : R1);
+                        const Rp = pocketTier === 1 ? R2 : R1;
+
+                        const effW = Math.max(2 * Rc, availW - shrinkW);
+                        const effH = Math.max(2 * Rc, availH - shrinkH);
+
+                        const diagExtraX = curDiag ? (spec.isCarrera ? spec.std.length * Math.cos(Math.PI / 6) : spec.std.length * Math.SQRT1_2) : 0;
+                        const diagExtraY = curDiag ? (spec.isCarrera ? spec.std.length * Math.sin(Math.PI / 6) : spec.std.length * Math.SQRT1_2) : 0;
+
+                        const maxHorizLen = effW - 2 * Rc - 2 * diagExtraX - curTopPockets * (4 * Rp);
+                        const maxVertLen = effH - 2 * Rc - 2 * diagExtraY - curSidePockets * (4 * Rp);
+
+                        if (maxHorizLen < -0.5) {
+                            if (curTopPockets > 0) { curTopPockets--; continue; }
+                            if (curDiag) { curDiag = false; continue; }
+                            if (curCornerTier > 0) { curCornerTier--; continue; }
+                        }
+                        if (maxVertLen < -0.5) {
+                            if (curSidePockets > 0) { curSidePockets--; continue; }
+                            if (curDiag) { curDiag = false; continue; }
+                            if (curCornerTier > 0) { curCornerTier--; continue; }
+                        }
+
+                        const horizCombo = solveStraightCombo(Math.max(0, maxHorizLen), spec.straights);
+                        const vertCombo = solveStraightCombo(Math.max(0, maxVertLen), spec.straights);
+
+                        // Profundidad de bolsillos interiores garantizando que no se salgan ni choquen entre sí
+                        const freeInteriorH = Math.max(0, effH - 2 * Rc - (curTopPockets > 0 ? 4 * Rp : 0) - spec.width - 4);
+                        const depthTarget = curTopPockets > 0 ? Math.max(0, Math.min(effH * 0.32, freeInteriorH * 0.45)) : 0;
+                        const pocketDepthCombo = solveStraightCombo(depthTarget, spec.straights);
+
+                        const freeInteriorW = Math.max(0, effW - 2 * Rc - (curSidePockets > 0 ? 4 * Rp : 0) - spec.width - 4);
+                        const sideDepthTarget = curSidePockets > 0 ? Math.max(0, Math.min(effW * 0.26, freeInteriorW * 0.38)) : 0;
+                        const sideDepthCombo = solveStraightCombo(sideDepthTarget, spec.straights);
+
+                        const topSlots = curTopPockets * 2 + 1;
+                        const topWeights = [];
+                        for (let i = 0; i < topSlots; i++) topWeights.push(i % 2 === 1 ? 0.6 : (i === 0 ? 1 + staggerOffset : 1));
+                        const topParts = splitStraightMultiset(horizCombo.pieces, topSlots, topWeights);
+
+                        const botWeights = [];
+                        for (let i = 0; i < topSlots; i++) botWeights.push(i % 2 === 1 ? 0.6 : (i === topSlots - 1 ? 1 + staggerOffset : 1));
+                        const botParts = splitStraightMultiset(horizCombo.pieces, topSlots, botWeights);
+
+                        const sideSlots = curSidePockets * 2 + 1;
+                        const rightParts = splitStraightMultiset(vertCombo.pieces, sideSlots);
+                        const leftParts = splitStraightMultiset(vertCombo.pieces, sideSlots);
+
+                        // 1. Lado Superior (Este)
+                        for (let i = 0; i < curTopPockets; i++) {
+                            b.addStraights(topParts[i * 2]);
+                            b.addUPocket(pocketTier, pocketDepthCombo.pieces, topParts[i * 2 + 1], 'right');
+                        }
+                        b.addStraights(topParts[curTopPockets * 2]);
+
+                        // 2. Esquina + Lado Derecho (Sur)
+                        if (curDiag) {
+                            const a1 = spec.isCarrera ? 30 : 45;
+                            const a2 = spec.isCarrera ? 60 : 45;
+                            b.addTurn(curCornerTier, a1, 'right');
+                            b.pushPiece(spec.std);
+                            b.addTurn(curCornerTier, a2, 'right');
+                        } else {
+                            b.addTurn(curCornerTier, 90, 'right');
+                        }
+                        for (let i = 0; i < curSidePockets; i++) {
+                            b.addStraights(rightParts[i * 2]);
+                            b.addUPocket(pocketTier, sideDepthCombo.pieces, rightParts[i * 2 + 1], 'right');
+                        }
+                        b.addStraights(rightParts[curSidePockets * 2]);
+                        b.addTurn(curCornerTier, 90, 'right');
+
+                        // 3. Lado Inferior (Oeste)
+                        for (let i = 0; i < curTopPockets; i++) {
+                            b.addStraights(botParts[i * 2]);
+                            b.addUPocket(pocketTier, pocketDepthCombo.pieces, botParts[i * 2 + 1], 'right');
+                        }
+                        b.addStraights(botParts[curTopPockets * 2]);
+
+                        // 4. Esquina + Lado Izquierdo (Norte)
+                        if (curDiag) {
+                            const a1 = spec.isCarrera ? 30 : 45;
+                            const a2 = spec.isCarrera ? 60 : 45;
+                            b.addTurn(curCornerTier, a1, 'right');
+                            b.pushPiece(spec.std);
+                            b.addTurn(curCornerTier, a2, 'right');
+                        } else {
+                            b.addTurn(curCornerTier, 90, 'right');
+                        }
+                        for (let i = 0; i < curSidePockets; i++) {
+                            b.addStraights(leftParts[i * 2]);
+                            b.addUPocket(pocketTier, sideDepthCombo.pieces, leftParts[i * 2 + 1], 'right');
+                        }
+                        b.addStraights(leftParts[curSidePockets * 2]);
+                        b.addTurn(curCornerTier, 90, 'right');
+
+                        const res = b.finalize({ id: `l1_${name}`, name, tag, subtitle, aiBadge, aiMatch }, W, H, isDigital, false, wantCrossings);
+                        if (res.fitsBoard) return res;
+
+                        if (res.realW > W) shrinkW += (res.realW - W + 4);
+                        if (res.realH > H) shrinkH += (res.realH - H + 4);
+                        if (curTopPockets > 0 && res.realW > W) curTopPockets--;
+                        else if (curSidePockets > 0 && res.realH > H) curSidePockets--;
+                        else if (curDiag) curDiag = false;
+                        else if (curCornerTier > 0) curCornerTier--;
+                    }
+                    return null;
+                };
+
+                const canFit1Pocket = availW >= (2 * R1 + 4 * R1 + spec.half.length) && availH >= (2 * R1 + 4 * R1);
+                const canFit2Pockets = availW >= (2 * R1 + 8 * R1 + spec.std.length) && availH >= (2 * R1 + 4 * R1);
+                const canFitSidePocket = availH >= (2 * R1 + 4 * R1 + spec.half.length) && availW >= (2 * R1 + 4 * R1);
+                const canFitR2 = availW >= 2 * R2 && availH >= 2 * R2;
+                const canFitR3Diag = availW >= 2 * R3 + 2 * spec.std.length * 0.72 && availH >= 2 * R3 + 2 * spec.std.length * 0.72;
+                const canFitR2Diag = availW >= 2 * R2 + 2 * spec.std.length * 0.72 && availH >= 2 * R2 + 2 * spec.std.length * 0.72;
+
+                const isGP = modelStyle === 'gp';
+                const isTech = modelStyle === 'tech';
+
+                // Opción 1: GP Perimetral + Infield
+                const opt1 = buildPocketLoop({
+                    name: isGP ? 'Monza Speed GP' : 'GP Perimetral Pro',
+                    tag: isGP ? 'Alta Velocidad' : 'Equilibrado',
+                    subtitle: 'Curvas exteriores R2 + zona interior fluida',
+                    cornerTier: canFitR2 ? 1 : 0,
+                    pocketTier: 0,
+                    topPockets: canFit1Pocket ? 1 : 0,
+                    sidePockets: 0,
+                    staggerOffset: 0.4,
+                    wantCrossings: !isDigital && seed % 2 === 1,
+                    aiMatch: 89
+                });
+                if (opt1) options.push(opt1);
+
+                // Opción 2: Cremallera Técnica R1 (máximo aprovechamiento)
+                const opt2 = buildPocketLoop({
+                    name: 'Cremallera Técnica R1',
+                    tag: 'Máx. Espacio',
+                    subtitle: 'Curvas interiores R1 entrelazadas al límite del tablero',
+                    cornerTier: 0,
+                    pocketTier: 0,
+                    topPockets: canFit2Pockets ? 2 : (canFit1Pocket ? 1 : 0),
+                    sidePockets: 0,
+                    staggerOffset: 0.9,
+                    wantCrossings: false,
+                    aiMatch: 92
+                });
+                if (opt2) options.push(opt2);
+
+                // Opción 3: Cruz Club 4 Lados
+                const opt3 = buildPocketLoop({
+                    name: 'Club Estrella 4 Lados',
+                    tag: 'Técnico Club',
+                    subtitle: 'Chicanes interiores en los cuatro costados',
+                    cornerTier: 0,
+                    pocketTier: 0,
+                    topPockets: canFit1Pocket ? 1 : 0,
+                    sidePockets: canFitSidePocket ? 1 : 0,
+                    staggerOffset: 0.2,
+                    wantCrossings: !isDigital && !isTech,
+                    aiMatch: 86
+                });
+                if (opt3) options.push(opt3);
+
+                // Opción 4: Diagonal / Speedway R2-R3
+                const opt4 = buildPocketLoop({
+                    name: isTech ? 'Mónaco Urbano R1' : 'Speedway Diagonal GP',
+                    tag: isTech ? 'Urbano' : 'Curvas Abiertas',
+                    subtitle: isTech ? 'Trazado compacto revirado de doble horquilla' : 'Ángulos enlazados de velocidad punta y apurada',
+                    cornerTier: isTech ? 0 : (canFitR3Diag ? 2 : (canFitR2 ? 1 : 0)),
+                    pocketTier: 0,
+                    topPockets: isTech && canFit1Pocket ? 1 : 0,
+                    sidePockets: isTech && canFitSidePocket ? 1 : 0,
+                    diagonalEnds: !isTech && (canFitR3Diag || canFitR2Diag),
+                    staggerOffset: 0.6,
+                    aiMatch: 84
+                });
+                if (opt4) options.push(opt4);
+
+                // Opción 5: IA COMUNIDAD (ADN aprendido en vivo de los pilotos)
+                const aiTopPockets = (aiProfile?.r1Ratio || 0.56) > 0.55 && canFit2Pockets ? 2 : (canFit1Pocket ? 1 : 0);
+                const aiSidePockets = (aiProfile?.techDensity || 0.18) > 0.14 && canFitSidePocket ? 1 : 0;
+                const opt5 = buildPocketLoop({
+                    name: 'IA Comunidad · ADN Pilotos',
+                    tag: `IA · ${aiProfile?.topStyle || 'Pro'}`,
+                    subtitle: aiProfile?.learnedFromCloud
+                        ? `Calibrado con ${aiProfile.totalCircuits} circuitos (${Math.round(aiProfile.r1Ratio * 100)}% R1)`
+                        : 'Calibrado con telemetría experta de competición',
+                    cornerTier: (preferR1 || !canFitR2) ? 0 : 1,
+                    pocketTier: 0,
+                    topPockets: aiTopPockets,
+                    sidePockets: aiSidePockets,
+                    staggerOffset: 0.5 + (seed % 3) * 0.25,
+                    wantCrossings: !isDigital && (aiProfile?.techDensity || 0) > 0.15,
+                    aiBadge: true,
+                    aiMatch: 98
+                });
+                if (opt5) options.push(opt5);
+
+                return { unsupported: null, options };
+            }
+
+            // -----------------------------------------------------------------
+            // MODO 2 NIVELES Y 3 NIVELES (EXACT-CLOSURE 0.00cm DENTRO DEL TABLERO)
+            // Arquitectura: 4 giros Derecha + 4 giros Izquierda => sum(curvas) = (0, 0) exacto!
+            // -----------------------------------------------------------------
+            const buildBridgeCircuit = ({ name, tag, subtitle, rightTier, leftTier, splitXRatio = 0.52, splitYRatio = 0.48, extraTopPocket = false, thirdTierViaduct = false, aiBadge = false, aiMatch = 90 }) => {
+                let curRightTier = rightTier;
+                let curLeftTier = leftTier;
+                let curExtraPocket = extraTopPocket;
+                let shrinkW = 0;
+                let shrinkH = 0;
+
+                for (let attempt = 0; attempt < 8; attempt++) {
+                    const b = createAutoTrackBuilder(spec);
+                    const Rr = curRightTier === 1 ? R2 : R1;
+                    const Rl = curLeftTier === 1 ? R2 : R1;
+
+                    // Ancho centerline exacto del 8: totalX + Rr + Rl + (curExtraPocket ? 4*R1 : 0)
+                    // Alto centerline exacto del 8: totalY + 2*Rr + 2*Rl
+                    const pocketXExtra = curExtraPocket ? 4 * R1 : 0;
+                    const totalXTarget = Math.max(0, availW - Rr - Rl - pocketXExtra - shrinkW);
+                    const totalYTarget = Math.max(0, availH - 2 * Rr - 2 * Rl - shrinkH);
+
+                    const xCombo = solveStraightCombo(totalXTarget, spec.straights);
+                    const yCombo = solveStraightCombo(totalYTarget, spec.straights);
+
+                    if (xCombo.pieces.length === 0 && spec.small.length <= totalXTarget + 0.5) xCombo.pieces = [spec.small];
+                    if (yCombo.pieces.length === 0 && spec.small.length <= totalYTarget + 0.5) yCombo.pieces = [spec.small];
+
+                    // E1 + E2 == W1 + W2 (mismo multiset exacto xCombo!)
+                    const [E1, E2] = splitStraightMultiset(xCombo.pieces, 2, [splitXRatio, 1 - splitXRatio]);
+                    const [W1, W2] = splitStraightMultiset(xCombo.pieces, 2, [1 - splitXRatio * 0.65, splitXRatio * 0.65]);
+
+                    // S1 + S2 == N1 + N2 (mismo multiset exacto yCombo!)
+                    const [S1, S2] = splitStraightMultiset(yCombo.pieces, 2, [splitYRatio, 1 - splitYRatio]);
+                    const [N1, N2] = splitStraightMultiset(yCombo.pieces, 2, [1 - splitYRatio * 0.45, splitYRatio * 0.45]);
+
+                    const maxPocketDepthY = Math.max(0, (availH - 2 * Rr - 2 * Rl - yCombo.length) * 0.4);
+                    const pocketDepth = curExtraPocket ? solveStraightCombo(Math.min(spec.half.length, maxPocketDepthY), spec.straights).pieces : [];
+
+                    // 1. E1 (Nivel 0 - pasa por DEBAJO del puente N1)
+                    const idxE1Start = b.getCount();
+                    b.addStraights(E1, 0);
+                    if (curExtraPocket) {
+                        b.addUPocket(0, pocketDepth, [], 'right', 0);
+                    }
+                    const idxE1End = b.getCount() - 1;
+
+                    // 2. Bucle Derecho (rampa SUBIDA hacia el puente N1)
+                    const idxRampUp1Start = b.getCount();
+                    b.addTurn(curRightTier, 90, 'right', 0);
+                    b.addStraights(S1, 0);
+                    b.addTurn(curRightTier, 90, 'right', 0);
+                    b.addStraights(W1, 0);
+                    b.addTurn(curRightTier, 90, 'right', 0);
+
+                    // 3. N1 (PUENTE NIVEL +1.0 cruzando a 90° sobre E1)
+                    const idxN1Start = b.getCount();
+                    b.addStraights(N1, 1.0);
+                    const idxN1End = b.getCount() - 1;
+
+                    // 4. Transición a Bucle Izquierdo (E2 -> N2 -> W2 -> S2)
+                    b.addTurn(curRightTier, 90, 'right', 0);
+                    const idxE2Start = b.getCount();
+                    b.addStraights(E2, 0);
+                    const idxE2End = b.getCount() - 1;
+
+                    b.addTurn(curLeftTier, 90, 'left', 0);
+                    b.addStraights(N2, 0);
+                    b.addTurn(curLeftTier, 90, 'left', 0);
+
+                    const idxW2Start = b.getCount();
+                    b.addStraights(W2, 0);
+                    if (curExtraPocket) {
+                        b.addUPocket(0, pocketDepth, [], 'left', 0);
+                    }
+                    const idxW2End = b.getCount() - 1;
+
+                    b.addTurn(curLeftTier, 90, 'left', 0);
+                    b.addStraights(S2, 0);
+                    b.addTurn(curLeftTier, 90, 'left', 0);
+                    const idxEnd = b.getCount() - 1;
+
+                    // Perfil de elevación suave en múltiplos exactos de 0.25
+                    if (thirdTierViaduct) {
+                        b.applyElevationProfile([
+                            {
+                                rampUpStart: Math.min(idxN1Start, idxRampUp1Start + 1),
+                                peakStart: idxN1Start,
+                                peakEnd: Math.max(idxN1End, idxE2End),
+                                rampDownEnd: idxEnd,
+                                peak: 1.0
+                            },
+                            {
+                                rampUpStart: idxE2End,
+                                peakStart: idxW2Start,
+                                peakEnd: idxW2End,
+                                rampDownEnd: Math.max(idxW2End + 1, idxEnd - 1),
+                                peak: 2.0
+                            }
+                        ]);
+                        for (let i = idxE1Start; i <= idxE1End; i++) {
+                            if (b.list[i]) b.list[i].elevation = 0;
+                        }
+                    } else {
+                        b.applyElevationProfile([
+                            {
+                                rampUpStart: Math.min(idxN1Start, idxRampUp1Start + 1),
+                                peakStart: idxN1Start,
+                                peakEnd: Math.min(idxEnd - 2, idxN1End + 1),
+                                rampDownEnd: Math.min(idxEnd - 1, idxW2End),
+                                peak: 1.0
+                            }
+                        ]);
+                        for (let i = idxE1Start; i <= idxE1End; i++) {
+                            if (b.list[i]) b.list[i].elevation = 0;
+                        }
+                    }
+
+                    const res = b.finalize({ id: `lvl${levels}_${name}`, name, tag, subtitle, aiBadge, aiMatch }, W, H, isDigital, false, false);
+                    if (res.fitsBoard) return res;
+
+                    if (res.realW > W) shrinkW += (res.realW - W + 4);
+                    if (res.realH > H) shrinkH += (res.realH - H + 4);
+                    if (curExtraPocket) curExtraPocket = false;
+                    else if (curRightTier > 0) curRightTier = 0;
+                    else if (curLeftTier > 0) curLeftTier = 0;
+                }
+                return null;
+            };
+
+            const is3L = levels === 3;
+            const canBothR2 = availH >= 4 * R2 + spec.half.length && availW >= 2 * R2 + spec.std.length;
+            const canOneR2 = availH >= 2 * R2 + 2 * R1 + spec.half.length && availW >= R2 + R1 + spec.std.length;
+            const canBridgePocket = availW >= 6 * R1 + 2 * spec.std.length && availH >= 4 * R1 + spec.std.length;
+
+            const bOpts = [
+                buildBridgeCircuit({
+                    name: is3L ? 'Torre GP Triple Nivel' : 'Suzuka GP Clásico',
+                    tag: is3L ? '3 Niveles (+2)' : '2 Niveles (+1)',
+                    subtitle: is3L ? 'Doble viaducto escalonado 0 → +1 → +2 suave' : 'Cruce en 8 a 90° con rampas progresivas 0.25',
+                    rightTier: canBothR2 ? 1 : (canOneR2 ? 1 : 0),
+                    leftTier: canBothR2 ? 1 : 0,
+                    splitXRatio: 0.56,
+                    splitYRatio: 0.45,
+                    thirdTierViaduct: is3L,
+                    aiMatch: 91
+                }),
+                buildBridgeCircuit({
+                    name: is3L ? 'Viaducto Técnico R1' : 'Puente Técnico R1',
+                    tag: 'Curvas Interiores',
+                    subtitle: 'Curvas cerradas R1 para aprovechar cada centímetro',
+                    rightTier: 0,
+                    leftTier: 0,
+                    splitXRatio: 0.62,
+                    splitYRatio: 0.42,
+                    thirdTierViaduct: is3L,
+                    aiMatch: 93
+                }),
+                buildBridgeCircuit({
+                    name: is3L ? 'Doble Lazo Club (+2)' : 'Doble Lazo Club (+1)',
+                    tag: 'Asimétrico R1/R2',
+                    subtitle: 'Zona rápida R2 combinada con zona revirada R1',
+                    rightTier: canOneR2 ? 1 : 0,
+                    leftTier: 0,
+                    splitXRatio: 0.52,
+                    splitYRatio: 0.55,
+                    thirdTierViaduct: is3L,
+                    aiMatch: 88
+                }),
+                buildBridgeCircuit({
+                    name: is3L ? 'Montaña Rusa + Chicane' : 'Puente + Doble Chicane',
+                    tag: 'Máx. Cuerda',
+                    subtitle: 'Incluye chicanes R1 enfrentadas y paso elevado',
+                    rightTier: 0,
+                    leftTier: 0,
+                    splitXRatio: 0.55,
+                    splitYRatio: 0.48,
+                    extraTopPocket: canBridgePocket,
+                    thirdTierViaduct: is3L,
+                    aiMatch: 87
+                }),
+                buildBridgeCircuit({
+                    name: is3L ? 'IA Comunidad · Viaducto +2' : 'IA Comunidad · Puente +1',
+                    tag: `IA · ${aiProfile?.topStyle || 'Pro'}`,
+                    subtitle: aiProfile?.learnedFromCloud
+                        ? `Aprendido de ${aiProfile.totalCircuits} circuitos (${Math.round(aiProfile.r1Ratio * 100)}% R1)`
+                        : 'Equilibrio óptimo aprendido de trazados de club',
+                    rightTier: preferR1 ? 0 : (canOneR2 ? 1 : 0),
+                    leftTier: 0,
+                    splitXRatio: Math.min(0.68, Math.max(0.42, 0.45 + (aiProfile?.straightRatio || 0.42) * 0.4)),
+                    splitYRatio: 0.42 + ((seed % 3) * 0.06),
+                    extraTopPocket: (aiProfile?.techDensity || 0.15) > 0.14 && canBridgePocket,
+                    thirdTierViaduct: is3L,
+                    aiBadge: true,
+                    aiMatch: 99
+                })
+            ];
+
+            bOpts.forEach(o => { if (o) options.push(o); });
+            return { unsupported: null, options };
         };
 
         function SlotDesigner() {
@@ -2639,6 +3793,69 @@
           const pieces = history[historyStep]; 
           
           const [isFullScreen, setIsFullScreen] = useState(false); 
+          const userExitedFsRef = useRef(false);
+
+          useEffect(() => {
+              const getFsElement = () => document.fullscreenElement || document.webkitFullscreenElement || document.mozFullScreenElement || document.msFullscreenElement;
+
+              const removeGestureListeners = () => {
+                  window.removeEventListener('click', handleUserGesture, true);
+                  window.removeEventListener('touchend', handleUserGesture, true);
+                  window.removeEventListener('keydown', handleUserGesture, true);
+              };
+
+              const handleFsChange = () => {
+                  const active = Boolean(getFsElement());
+                  setIsFullScreen(active);
+                  if (active) {
+                      removeGestureListeners();
+                  }
+              };
+
+              const enterFullscreen = () => {
+                  if (userExitedFsRef.current || getFsElement()) return;
+                  const el = document.documentElement;
+                  const req = el.requestFullscreen || el.webkitRequestFullscreen || el.mozRequestFullScreen || el.msRequestFullscreen;
+                  if (req) {
+                      try {
+                          const promise = req.call(el);
+                          if (promise && typeof promise.then === 'function') {
+                              promise.then(() => {
+                                  setIsFullScreen(true);
+                                  removeGestureListeners();
+                              }).catch(() => {});
+                          }
+                      } catch (e) {}
+                  }
+              };
+
+              // Respaldo multiplataforma: si el navegador bloquea el fullscreen sin gesto previo,
+              // insiste en el primer click, toque o tecla hasta conseguir activarlo.
+              const handleUserGesture = () => {
+                  if (!userExitedFsRef.current && !getFsElement()) {
+                      enterFullscreen();
+                  }
+              };
+
+              // 1. Intento automático inmediato al abrir la aplicación
+              enterFullscreen();
+
+              // 2. Activación automática garantizada con la primera interacción válida
+              window.addEventListener('click', handleUserGesture, true);
+              window.addEventListener('touchend', handleUserGesture, true);
+              window.addEventListener('keydown', handleUserGesture, true);
+              document.addEventListener('fullscreenchange', handleFsChange);
+              document.addEventListener('webkitfullscreenchange', handleFsChange);
+              document.addEventListener('mozfullscreenchange', handleFsChange);
+
+              return () => {
+                  removeGestureListeners();
+                  document.removeEventListener('fullscreenchange', handleFsChange);
+                  document.removeEventListener('webkitfullscreenchange', handleFsChange);
+                  document.removeEventListener('mozfullscreenchange', handleFsChange);
+              };
+          }, []);
+
           const [showLoadModal, setShowLoadModal] = useState(false);
           const [previewData, setPreviewData] = useState(null);
           const [previewLoading, setPreviewLoading] = useState(false);
@@ -2671,6 +3888,21 @@
           const [showMultiLaneTools, setShowMultiLaneTools] = useState(false);
           const [showBordersTools, setShowBordersTools] = useState(false);
           const [multiLaneQty, setMultiLaneQty] = useState(8);
+
+          // Estado del Estudio IA "AUTO CIRCUITOS"
+          const [showAutoCircuitsModal, setShowAutoCircuitsModal] = useState(false);
+          const [autoBrand, setAutoBrand] = useState(initDraft ? initDraft.brand : 'NINCO');
+          const [autoWidth, setAutoWidth] = useState(244);
+          const [autoHeight, setAutoHeight] = useState(122);
+          const [autoModel, setAutoModel] = useState('ai_mix'); // 'ai_mix' | 'gp' | 'tech' | 'rally' | 'digital'
+          const [autoLevels, setAutoLevels] = useState(1); // 1 | 2 | 3
+          const [autoSeed, setAutoSeed] = useState(0);
+          const [autoGenResult, setAutoGenResult] = useState({ unsupported: null, options: [] });
+          const [aiCommunityDataset, setAiCommunityDataset] = useState([]);
+          const [aiProfile, setAiProfile] = useState(() => analyzeCommunityCircuits([], 'NINCO'));
+          const [isAiLearning, setIsAiLearning] = useState(false);
+          const [aiRetrainTick, setAiRetrainTick] = useState(0);
+          const [expandedPartsIdx, setExpandedPartsIdx] = useState(null);
 
           const [workingElevation, setWorkingElevation] = useState(0);
           const [isPaintElevationMode, setIsPaintElevationMode] = useState(false);
@@ -2867,6 +4099,124 @@
               }, (error) => { console.error(error); setIsCommunityLoading(false); });
               return () => unsubscribe();
           }, [user, showCommunityModal]);
+
+          // Aprendizaje en tiempo real de la IA desde los circuitos publicados por la Comunidad
+          useEffect(() => {
+              if (!showAutoCircuitsModal) return;
+              if (!dbRef.current || !window.FirebaseAPI) {
+                  setAiProfile(analyzeCommunityCircuits(aiCommunityDataset, autoBrand));
+                  return;
+              }
+              setIsAiLearning(true);
+              const { collection, onSnapshot } = window.FirebaseAPI;
+              const colRef = collection(dbRef.current, 'artifacts', appIdRef.current, 'public', 'data', 'community_circuits');
+              const unsubscribe = onSnapshot(colRef, (snapshot) => {
+                  const fetched = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+                  setAiCommunityDataset(fetched);
+                  setAiProfile(analyzeCommunityCircuits(fetched, autoBrand));
+                  setIsAiLearning(false);
+              }, () => {
+                  setAiProfile(analyzeCommunityCircuits(aiCommunityDataset, autoBrand));
+                  setIsAiLearning(false);
+              });
+              return () => unsubscribe();
+          }, [showAutoCircuitsModal, aiRetrainTick]);
+
+          // Recalibrar el perfil IA cuando el usuario cambia de marca dentro de AUTO CIRCUITOS
+          useEffect(() => {
+              if (!showAutoCircuitsModal) return;
+              setAiProfile(analyzeCommunityCircuits(aiCommunityDataset, autoBrand));
+          }, [autoBrand, aiCommunityDataset, showAutoCircuitsModal]);
+
+          // Regenerar las 5 opciones al instante al modificar marca, medidas, modelo, niveles o semilla
+          useEffect(() => {
+              if (!showAutoCircuitsModal) return;
+              const result = generateAutoCircuitOptions({
+                  brandKey: autoBrand,
+                  boardW: autoWidth,
+                  boardH: autoHeight,
+                  modelStyle: autoModel,
+                  levels: autoLevels,
+                  seed: autoSeed,
+                  aiProfile
+              });
+              setAutoGenResult(result);
+              setExpandedPartsIdx(null);
+          }, [showAutoCircuitsModal, autoBrand, autoWidth, autoHeight, autoModel, autoLevels, autoSeed, aiProfile]);
+
+          const openAutoCircuitsStudio = () => {
+              setAutoBrand(activeBrand);
+              if (boardPoints && boardPoints.length >= 3) {
+                  let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+                  boardPoints.forEach(pt => {
+                      if (pt.x < minX) minX = pt.x;
+                      if (pt.x > maxX) maxX = pt.x;
+                      if (pt.y < minY) minY = pt.y;
+                      if (pt.y > maxY) maxY = pt.y;
+                  });
+                  const bW = Math.round(maxX - minX);
+                  const bH = Math.round(maxY - minY);
+                  if (bW >= 100) setAutoWidth(bW);
+                  if (bH >= 80) setAutoHeight(bH);
+              } else {
+                  const curW = parseFloat(boardDim.width);
+                  const curH = parseFloat(boardDim.height);
+                  if (!isNaN(curW) && curW >= 100) setAutoWidth(Math.round(curW));
+                  if (!isNaN(curH) && curH >= 80) setAutoHeight(Math.round(curH));
+              }
+              setShowBoardTools(false);
+              setShowBridgesTools(false);
+              setShowMultiLaneTools(false);
+              setShowBordersTools(false);
+              setShowChat(false);
+              setIsPaintElevationMode(false);
+              setPaintBorderMode('none');
+              setShowAutoCircuitsModal(true);
+          };
+
+          const handleApplyAutoCircuit = (option) => {
+              if (!option || !option.pieces) return;
+              const w = Math.max(100, Math.min(1200, Number(autoWidth) || 244));
+              const h = Math.max(80, Math.min(1000, Number(autoHeight) || 122));
+              setActiveBrand(option.brand || autoBrand);
+              setBoardDim({ width: w, height: h });
+
+              // Si ya existe un tablero creado en el lienzo, centramos el circuito dentro de sus límites exactos
+              let targetCX = 0, targetCY = 0;
+              let keepExistingBoard = false;
+              if (boardPoints && boardPoints.length >= 3 && boardClosed) {
+                  let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+                  boardPoints.forEach(pt => {
+                      if (pt.x < minX) minX = pt.x;
+                      if (pt.x > maxX) maxX = pt.x;
+                      if (pt.y < minY) minY = pt.y;
+                      if (pt.y > maxY) maxY = pt.y;
+                  });
+                  targetCX = (minX + maxX) / 2;
+                  targetCY = (minY + maxY) / 2;
+                  const existingW = Math.round(maxX - minX);
+                  const existingH = Math.round(maxY - minY);
+                  if (Math.abs(existingW - w) <= 1 && Math.abs(existingH - h) <= 1) {
+                      keepExistingBoard = true;
+                  }
+              }
+
+              if (!keepExistingBoard) {
+                  setBoardPoints(option.boardPoints.map(pt => ({ x: pt.x + targetCX, y: pt.y + targetCY })));
+                  setBoardClosed(true);
+              }
+
+              setAutoBorders(Boolean(option.autoBorders));
+              setSelectedPieceIds([]);
+              pushHistory(option.pieces.map(p => ({
+                  ...p,
+                  x: Number((p.x + targetCX).toFixed(3)),
+                  y: Number((p.y + targetCY).toFixed(3)),
+                  uid: Date.now() + Math.random()
+              })));
+              setShowAutoCircuitsModal(false);
+              pendingFit.current = true;
+          };
 
           const handlePublishToCommunity = async () => {
               if (pieces.length === 0) { alert(t.alerts.pieces); return; }
@@ -3469,8 +4819,21 @@
           };
           
           const toggleFullScreen = () => {
-              if (!document.fullscreenElement) { document.documentElement.requestFullscreen().then(() => setIsFullScreen(true)).catch(e => console.error(e)); } 
-              else { if (document.exitFullscreen) { document.exitFullscreen().then(() => setIsFullScreen(false)); } }
+              const el = document.documentElement;
+              const isFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement || document.mozFullScreenElement || document.msFullscreenElement);
+              if (!isFs) {
+                  userExitedFsRef.current = false;
+                  const req = el.requestFullscreen || el.webkitRequestFullscreen || el.mozRequestFullScreen || el.msRequestFullscreen;
+                  if (req) {
+                      Promise.resolve(req.call(el)).then(() => setIsFullScreen(true)).catch(() => {});
+                  }
+              } else {
+                  userExitedFsRef.current = true;
+                  const exit = document.exitFullscreen || document.webkitExitFullscreen || document.mozCancelFullScreen || document.msExitFullscreen;
+                  if (exit) {
+                      Promise.resolve(exit.call(document)).then(() => setIsFullScreen(false)).catch(() => {});
+                  }
+              }
           };
 
           const handleWheel = (e) => setView({ ...view, scale: Math.max(0.5, Math.min(20.0, view.scale - e.deltaY * 0.001 * view.scale)) });
@@ -4202,32 +5565,102 @@
                   </div>
               )}
 
-              {showAuthModal && (
-                  <div className="absolute inset-0 z-[110] bg-black/80 backdrop-blur-md flex items-center justify-center animate-in" onClick={() => setShowAuthModal(false)}>
-                      <div className="bg-[#0f172a] w-[400px] rounded-2xl border border-[#39ff14]/30 shadow-[0_0_60px_rgba(57,255,20,0.2)] overflow-hidden" onClick={e => e.stopPropagation()}>
-                          <div className="bg-black/40 p-6 text-center border-b border-white/10 relative">
-                              <button onClick={() => setShowAuthModal(false)} className="absolute top-4 right-4 text-gray-500 hover:text-white"><X size={20}/></button>
-                              <User size={40} className="mx-auto text-[#39ff14] mb-3 drop-shadow-[0_0_10px_rgba(57,255,20,0.8)]"/>
-                              <h2 className="text-xl font-black text-white tracking-widest uppercase">{authMode === 'login' ? t.auth.titleLogin : t.auth.titleReg}</h2>
-                          </div>
-                          <form onSubmit={handleAuthSubmit} className="p-6 flex flex-col gap-4">
-                              {authError && <div className="text-xs text-red-400 bg-red-900/20 border border-red-500/50 p-2 rounded text-center">{authError}</div>}
-                              {authMessage && <div className="text-xs text-[#39ff14] bg-green-900/20 border border-green-500/50 p-2 rounded text-center">{authMessage}</div>}
-                              
-                              {authMode === 'register' && (
-                                  <div><label className="text-[10px] text-gray-400 uppercase tracking-widest font-bold mb-1 block">{t.auth.name}</label><input type="text" required value={authUsername} onChange={e=>setAuthUsername(e.target.value)} className="w-full bg-black/60 border border-gray-700 rounded-lg px-4 py-2 text-sm text-white focus:border-[#39ff14] outline-none" placeholder="Ej: Ayrton S."/></div>
-                              )}
-                              <div><label className="text-[10px] text-gray-400 uppercase tracking-widest font-bold mb-1 block">{t.auth.email}</label><input type="email" required value={authEmail} onChange={e=>{setAuthEmail(e.target.value); setAuthError(''); setAuthMessage('');}} className="w-full bg-black/60 border border-gray-700 rounded-lg px-4 py-2 text-sm text-white focus:border-[#39ff14] outline-none" placeholder="piloto@ejemplo.com"/></div>
-                              <div>
-                                  <div className="flex justify-between items-center mb-1"><label className="text-[10px] text-gray-400 uppercase tracking-widest font-bold block">{t.auth.pass}</label></div>
-                                  <input type="password" required value={authPassword} onChange={e=>setAuthPassword(e.target.value)} className="w-full bg-black/60 border border-gray-700 rounded-lg px-4 py-2 text-sm text-white focus:border-[#39ff14] outline-none" placeholder="******"/>
+              {showAuthModal && (() => {
+                  const isReg = authMode === 'register';
+                  const step1Done = isReg;
+                  const step2Done = isReg && authUsername.trim().length >= 2;
+                  const step3Done = isReg && authEmail.includes('@') && authPassword.length >= 6;
+                  const tutSteps = [
+                      { num: 1, title: t.auth.step1Title, desc: t.auth.step1Desc, done: step1Done, active: !isReg },
+                      { num: 2, title: t.auth.step2Title, desc: t.auth.step2Desc, done: step2Done, active: isReg && !step2Done },
+                      { num: 3, title: t.auth.step3Title, desc: t.auth.step3Desc, done: step3Done, active: step2Done && !step3Done },
+                      { num: 4, title: t.auth.step4Title, desc: t.auth.step4Desc, done: false, active: step3Done }
+                  ];
+                  return (
+                  <div className="absolute inset-0 z-[110] bg-black/75 backdrop-blur-xl flex items-center justify-center p-4 animate-in" onClick={() => setShowAuthModal(false)}>
+                      <div className="mac-panel w-full max-w-[820px] max-h-[92dvh] overflow-y-auto hide-scrollbar flex flex-col md:flex-row relative" onClick={e => e.stopPropagation()}>
+                          <button onClick={() => setShowAuthModal(false)} className="absolute top-3.5 right-3.5 z-20 w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-gray-300 hover:text-white flex items-center justify-center transition"><X size={16}/></button>
+
+                          {/* Columna izquierda: Formulario de acceso / registro */}
+                          <div className="w-full md:w-[48%] flex flex-col border-b md:border-b-0 md:border-r border-white/10">
+                              <div className="px-6 pt-6 pb-4 text-center border-b border-white/10 bg-white/[0.02]">
+                                  <div className="w-12 h-12 rounded-2xl bg-gradient-to-b from-[#0A84FF] to-[#0066CC] mx-auto mb-3 flex items-center justify-center shadow-lg border border-white/20">
+                                      <User size={24} className="text-white"/>
+                                  </div>
+                                  <h2 className="text-lg font-bold text-white tracking-tight">{isReg ? t.auth.titleReg : t.auth.titleLogin}</h2>
+                                  <div className="flex p-1 mt-3 bg-black/40 border border-white/10 rounded-xl">
+                                      <button type="button" onClick={() => { setAuthMode('login'); setAuthError(''); setAuthMessage(''); }} className={`flex-1 py-1.5 text-xs font-semibold rounded-lg transition-all ${!isReg ? 'bg-[#0A84FF] text-white shadow-sm' : 'text-gray-400 hover:text-white'}`}>{t.auth.tabLogin}</button>
+                                      <button type="button" onClick={() => { setAuthMode('register'); setAuthError(''); setAuthMessage(''); }} className={`flex-1 py-1.5 text-xs font-semibold rounded-lg transition-all ${isReg ? 'bg-[#0A84FF] text-white shadow-sm' : 'text-gray-400 hover:text-white'}`}>{t.auth.tabReg}</button>
+                                  </div>
                               </div>
-                              <button type="submit" className="mt-2 w-full py-3 bg-[#39ff14] hover:bg-green-400 text-black font-black uppercase tracking-widest rounded-lg transition-all active:scale-95 shadow-[0_0_15px_rgba(57,255,20,0.3)] hover:shadow-[0_0_25px_rgba(57,255,20,0.5)]">{authMode === 'login' ? t.auth.submitLogin : t.auth.submitReg}</button>
-                              <button type="button" onClick={() => { setAuthMode(authMode === 'login' ? 'register' : 'login'); setAuthError(''); setAuthMessage(''); }} className="mt-2 text-xs text-gray-500 hover:text-white transition-colors">{authMode === 'login' ? t.auth.switchReg : t.auth.switchLogin}</button>
-                          </form>
+                              <form onSubmit={handleAuthSubmit} className="p-6 flex flex-col gap-3.5 flex-1 justify-center">
+                                  {authError && <div className="text-xs text-red-300 bg-red-500/15 border border-red-500/40 p-2.5 rounded-lg text-center">{authError}</div>}
+                                  {authMessage && <div className="text-xs text-[#30D158] bg-[#30D158]/15 border border-[#30D158]/40 p-2.5 rounded-lg text-center">{authMessage}</div>}
+
+                                  {isReg && (
+                                      <div>
+                                          <label className="text-[11px] text-gray-300 font-semibold mb-1 block">{t.auth.name}</label>
+                                          <input type="text" required value={authUsername} onChange={e=>setAuthUsername(e.target.value)} className="w-full bg-black/40 border border-white/15 rounded-xl px-3.5 py-2.5 text-sm text-white focus:border-[#0A84FF] outline-none transition-colors select-text" style={{ userSelect: 'text' }} placeholder="Ej: Ayrton S."/>
+                                      </div>
+                                  )}
+                                  <div>
+                                      <label className="text-[11px] text-gray-300 font-semibold mb-1 block">{t.auth.email}</label>
+                                      <input type="email" required value={authEmail} onChange={e=>{setAuthEmail(e.target.value); setAuthError(''); setAuthMessage('');}} className="w-full bg-black/40 border border-white/15 rounded-xl px-3.5 py-2.5 text-sm text-white focus:border-[#0A84FF] outline-none transition-colors select-text" style={{ userSelect: 'text' }} placeholder="piloto@ejemplo.com"/>
+                                  </div>
+                                  <div>
+                                      <label className="text-[11px] text-gray-300 font-semibold mb-1 block">{t.auth.pass}</label>
+                                      <input type="password" required minLength={6} value={authPassword} onChange={e=>setAuthPassword(e.target.value)} className="w-full bg-black/40 border border-white/15 rounded-xl px-3.5 py-2.5 text-sm text-white focus:border-[#0A84FF] outline-none transition-colors select-text" style={{ userSelect: 'text' }} placeholder="******"/>
+                                  </div>
+                                  <button type="submit" className={`mt-2 w-full py-3 font-bold uppercase tracking-wider text-xs rounded-xl transition-all active:scale-95 ${isReg ? 'bg-[#30D158] hover:bg-[#28bd4d] text-black shadow-[0_4px_20px_rgba(48,209,88,0.35)]' : 'mac-btn-primary'}`}>
+                                      {isReg ? t.auth.submitReg : t.auth.submitLogin}
+                                  </button>
+                                  <button type="button" onClick={() => { setAuthMode(isReg ? 'login' : 'register'); setAuthError(''); setAuthMessage(''); }} className="mt-1 text-xs text-gray-400 hover:text-white transition-colors text-center">
+                                      {isReg ? t.auth.switchLogin : t.auth.switchReg}
+                                  </button>
+                              </form>
+                          </div>
+
+                          {/* Columna derecha: Minitutorial paso a paso para darse de alta */}
+                          <div className="w-full md:w-[52%] p-6 bg-black/25 flex flex-col justify-between gap-4">
+                              <div>
+                                  <div className="flex items-center gap-2 mb-1.5">
+                                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-[#0A84FF]/20 text-[#64D2FF] border border-[#0A84FF]/30">{t.auth.tutBadge}</span>
+                                  </div>
+                                  <h3 className="text-base font-bold text-white tracking-tight">{t.auth.tutTitle}</h3>
+                                  <p className="text-xs text-gray-400 mt-1 leading-relaxed">{t.auth.tutSubtitle}</p>
+
+                                  <div className="mt-4 space-y-2.5">
+                                      {tutSteps.map(step => (
+                                          <div key={step.num} className={`flex items-start gap-3 p-3 rounded-xl border transition-all ${step.done ? 'bg-[#30D158]/10 border-[#30D158]/40' : step.active ? 'bg-[#0A84FF]/15 border-[#0A84FF]/50 shadow-sm' : 'bg-white/[0.03] border-white/10'}`}>
+                                              <div className={`w-6 h-6 rounded-full shrink-0 flex items-center justify-center text-xs font-bold mt-0.5 transition-colors ${step.done ? 'bg-[#30D158] text-black' : step.active ? 'bg-[#0A84FF] text-white' : 'bg-white/10 text-gray-400'}`}>
+                                                  {step.done ? <CheckCircle2 size={14}/> : step.num}
+                                              </div>
+                                              <div className="min-w-0">
+                                                  <div className={`text-xs font-semibold ${step.done ? 'text-[#30D158]' : 'text-white'}`}>{step.title}</div>
+                                                  <div className="text-[11px] text-gray-400 leading-snug mt-0.5">{step.desc}</div>
+                                              </div>
+                                          </div>
+                                      ))}
+                                  </div>
+                              </div>
+
+                              <div className="pt-3 border-t border-white/10">
+                                  {!isReg ? (
+                                      <button type="button" onClick={() => { setAuthMode('register'); setAuthError(''); setAuthMessage(''); }} className="mac-btn-primary w-full py-2.5 text-xs font-semibold flex items-center justify-center gap-2 active:scale-95">
+                                          <Users size={14}/> {t.auth.tutCta} <ArrowRight size={14}/>
+                                      </button>
+                                  ) : (
+                                      <div className="flex items-center justify-center gap-2 py-2 px-3 rounded-xl bg-white/5 border border-white/10 text-[11px] text-gray-300 font-medium text-center">
+                                          <Users size={14} className="text-[#30D158] shrink-0"/>
+                                          <span>{t.auth.tutReady}</span>
+                                      </div>
+                                  )}
+                              </div>
+                          </div>
                       </div>
                   </div>
-              )}
+                  );
+              })()}
 
               {showCommunityModal && (
                   <div className="absolute inset-0 z-[100] bg-black/80 backdrop-blur-md flex items-center justify-center animate-in" onClick={() => setShowCommunityModal(false)}>
@@ -4271,91 +5704,277 @@
                   </div>
               )}
 
-              {showGarageModal && (
-                  <div className="absolute inset-0 z-[100] bg-black/60 backdrop-blur-xl flex items-center justify-center animate-in" onClick={() => setShowGarageModal(false)}>
-                      <div className="mac-panel w-[92%] max-w-[1350px] h-[90%] flex flex-col overflow-hidden relative" onClick={e => e.stopPropagation()}>
-                          <div className="h-20 border-b border-white/10 flex items-center justify-between px-6 bg-white/[0.02] shrink-0 z-10 relative">
-                              <div className="flex items-center gap-4">
-                                  <div className="w-11 h-11 rounded-xl bg-gradient-to-b from-[#0A84FF] to-[#0066CC] flex items-center justify-center shadow-md border border-white/20">
-                                      <Settings className="text-white w-6 h-6" style={{animation: 'spin 8s linear infinite'}}/>
+              {showAutoCircuitsModal && (() => {
+                  const brandSpec = getBrandAutoSpec(autoBrand);
+                  const modelList = [
+                      { id: 'ai_mix', label: 'IA Mix', sub: 'Comunidad' },
+                      { id: 'gp', label: 'Velocidad GP', sub: 'Rápido' },
+                      { id: 'tech', label: 'Técnico', sub: 'Curvas R1' },
+                      { id: 'rally', label: 'Rally', sub: 'Rotondas' },
+                      { id: 'digital', label: 'Digital', sub: 'Cambios' }
+                  ];
+                  return (
+                  <div className="absolute inset-0 z-[105] bg-black/75 backdrop-blur-xl flex items-center justify-center p-3 md:p-5 animate-in" onClick={() => setShowAutoCircuitsModal(false)}>
+                      <div className="mac-panel w-full max-w-[1260px] h-[92dvh] flex flex-col overflow-hidden relative" onClick={e => e.stopPropagation()}>
+                          {/* Cabecera Apple Intelligence / macOS */}
+                          <div className="px-5 py-3.5 border-b border-white/10 bg-white/[0.03] flex flex-wrap items-center justify-between gap-3 shrink-0">
+                              <div className="flex items-center gap-3">
+                                  <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-violet-500 via-[#0A84FF] to-cyan-400 flex items-center justify-center shadow-[0_0_24px_rgba(99,102,241,0.5)] border border-white/25">
+                                      <Sparkles size={20} className="text-white"/>
                                   </div>
                                   <div>
-                                      <h2 className="text-lg md:text-xl font-bold text-white tracking-tight leading-none">Mi Garaje</h2>
-                                      <div className="flex gap-1 p-0.5 bg-black/40 border border-white/10 rounded-lg mt-2">
-                                          {[1,2,3,4,5,6,7,8].map(id => (
-                                              <button 
-                                                  key={id} 
-                                                  onClick={() => setSelectedCarId(id)} 
-                                                  className={`px-2.5 py-0.5 rounded-md text-[11px] font-semibold transition-all ${selectedCarId === id ? 'bg-[#0A84FF] text-white shadow-sm' : 'text-gray-400 hover:text-white hover:bg-white/5'}`}
-                                              >
-                                                  C{id}
-                                              </button>
+                                      <div className="flex items-center gap-2">
+                                          <h2 className="text-base md:text-lg font-bold text-white tracking-tight leading-none">AUTO CIRCUITOS · IA</h2>
+                                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-violet-500/20 text-violet-300 border border-violet-400/30 uppercase tracking-wider">5 Propuestas</span>
+                                      </div>
+                                      <p className="text-[11px] text-gray-400 mt-1">Generador inteligente entrenado con los diseños de la Comunidad Slot</p>
+                                  </div>
+                              </div>
+
+                              {/* Barra de Telemetría IA Comunidad */}
+                              <div className="flex items-center gap-2 flex-wrap">
+                                  <div className="flex items-center gap-2.5 bg-black/45 border border-white/12 rounded-xl px-3 py-1.5 text-[11px]">
+                                      <Cpu size={14} className={isAiLearning ? 'text-cyan-400 animate-spin' : 'text-[#30D158]'}/>
+                                      {isAiLearning ? (
+                                          <span className="text-cyan-300 font-medium">Aprendiendo de la Comunidad...</span>
+                                      ) : aiProfile.learnedFromCloud ? (
+                                          <div className="flex items-center gap-2 text-gray-300">
+                                              <span><strong className="text-white tabular-nums">{aiProfile.totalCircuits}</strong> circuitos analizados</span>
+                                              <span className="text-white/20">·</span>
+                                              <span><strong className="text-[#64D2FF] tabular-nums">{Math.round(aiProfile.r1Ratio * 100)}%</strong> R1</span>
+                                              <span className="text-white/20 hidden sm:inline">·</span>
+                                              <span className="hidden sm:inline text-[#30D158] font-semibold">{aiProfile.topStyle}</span>
+                                          </div>
+                                      ) : (
+                                          <span className="text-gray-300">Modelo base activo · <strong className="text-[#64D2FF]">{aiProfile.topStyle}</strong></span>
+                                      )}
+                                  </div>
+                                  <button
+                                      onClick={() => { setAiRetrainTick(v => v + 1); setAutoSeed(s => s + 1); }}
+                                      className="mac-btn px-3 py-2 text-[11px] font-semibold flex items-center gap-1.5 active:scale-95"
+                                      title="Re-entrenar con la Comunidad y variar trazados"
+                                  >
+                                      <RefreshCw size={13} className="text-cyan-400"/> Re-entrenar IA
+                                  </button>
+                                  <button onClick={() => setShowAutoCircuitsModal(false)} className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-gray-300 hover:text-white flex items-center justify-center transition"><X size={16}/></button>
+                              </div>
+                          </div>
+
+                          {/* Panel de Configuración (Marca · Medidas · Modelo · Niveles) */}
+                          <div className="px-5 py-3 border-b border-white/10 bg-black/30 grid grid-cols-1 md:grid-cols-12 gap-3 shrink-0 items-end">
+                              {/* Selector de Marca */}
+                              <div className="md:col-span-3">
+                                  <label className="text-[10px] text-gray-400 font-semibold uppercase tracking-wider mb-1 block">Marca y Geometría</label>
+                                  <select
+                                      value={autoBrand}
+                                      onChange={(e) => setAutoBrand(e.target.value)}
+                                      className="w-full bg-black/55 border border-white/15 rounded-xl px-3 py-2 text-xs font-semibold text-white focus:border-[#0A84FF] outline-none"
+                                  >
+                                      {Object.keys(TRACK_DEFINITIONS).map(k => (
+                                          <option key={k} value={k} className="bg-[#1c1c1e] text-white">{TRACK_DEFINITIONS[k].name}</option>
+                                      ))}
+                                  </select>
+                                  <div className="text-[10px] text-gray-400 mt-1 flex items-center gap-2 truncate">
+                                      <span>Ancho {brandSpec.width}cm</span>
+                                      <span>·</span>
+                                      <span>Recta {brandSpec.std.length}cm</span>
+                                      <span>·</span>
+                                      <span>{brandSpec.isCarrera ? 'Curvas 60°/30°' : 'Curvas 45°/22.5°'}</span>
+                                  </div>
+                              </div>
+
+                              {/* Medidas del Tablero */}
+                              <div className="md:col-span-3">
+                                  <div className="flex items-center justify-between mb-1">
+                                      <label className="text-[10px] text-gray-400 font-semibold uppercase tracking-wider">Tablero (Ancho × Largo)</label>
+                                      <div className="flex gap-1">
+                                          {[[244,122],[300,150],[400,200]].map(([pw,ph]) => (
+                                              <button key={`${pw}x${ph}`} onClick={() => { setAutoWidth(pw); setAutoHeight(ph); }} className="text-[9px] px-1.5 py-0.5 rounded bg-white/5 hover:bg-white/15 text-gray-300 border border-white/10">{pw}×{ph}</button>
                                           ))}
                                       </div>
                                   </div>
-                              </div>
-                              <div className="flex items-center gap-3">
-                                  <div className="flex items-center gap-2 bg-black/40 border border-white/12 rounded-lg px-3.5 py-2 focus-within:border-[#0A84FF] transition-colors">
-                                      <User className="text-[#0A84FF] w-4 h-4" />
-                                      <input 
-                                          type="text" 
-                                          value={carSetups[selectedCarId]?.name || ''} 
-                                          onChange={(e) => handleUpdateConfig('name', e.target.value)}
-                                          className="bg-transparent border-none text-white text-xs font-semibold w-28 outline-none uppercase tracking-wide placeholder-gray-500"
-                                          placeholder="PILOTO"
-                                          maxLength="15"
-                                      />
+                                  <div className="flex items-center gap-1.5">
+                                      <div className="relative flex-1">
+                                          <input type="number" min="100" max="1200" value={autoWidth} onChange={(e) => setAutoWidth(e.target.value)} className="w-full bg-black/55 border border-white/15 rounded-xl px-2.5 py-2 pr-7 text-xs font-semibold text-white text-center tabular-nums focus:border-[#0A84FF] outline-none"/>
+                                          <span className="absolute right-2 top-2 text-[10px] text-gray-500">cm</span>
+                                      </div>
+                                      <span className="text-gray-500 text-xs font-bold">×</span>
+                                      <div className="relative flex-1">
+                                          <input type="number" min="80" max="1000" value={autoHeight} onChange={(e) => setAutoHeight(e.target.value)} className="w-full bg-black/55 border border-white/15 rounded-xl px-2.5 py-2 pr-7 text-xs font-semibold text-white text-center tabular-nums focus:border-[#0A84FF] outline-none"/>
+                                          <span className="absolute right-2 top-2 text-[10px] text-gray-500">cm</span>
+                                      </div>
                                   </div>
-                                  <button 
-                                      onClick={(e) => {
-                                          localStorage.setItem('slot_car_setups', JSON.stringify(carSetups));
-                                          const btn = e.currentTarget;
-                                          const originalHTML = btn.innerHTML;
-                                          btn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" class="mr-1.5 inline-block"><polyline points="20 6 9 17 4 12"></polyline></svg> Guardado'; 
-                                          btn.classList.add('!bg-[#30D158]', '!border-white/30'); 
-                                          setTimeout(() => { 
-                                              btn.innerHTML = originalHTML; 
-                                              btn.classList.remove('!bg-[#30D158]', '!border-white/30'); 
-                                          }, 2000);
-                                      }} 
-                                      className="mac-btn-primary px-5 py-2 font-semibold text-xs flex items-center justify-center active:scale-95 min-w-[140px]"
-                                  >
-                                      <Save size={14} className="mr-1.5"/> Guardar Datos
-                                  </button>
-                                  <button onClick={() => setShowGarageModal(false)} className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-gray-300 hover:text-white flex items-center justify-center transition"><X size={18}/></button>
+                                  <div className="text-[10px] text-gray-400 mt-1">Superficie: <strong className="text-gray-200 tabular-nums">{(((Number(autoWidth)||244)*(Number(autoHeight)||122))/10000).toFixed(2)} m²</strong></div>
+                              </div>
+
+                              {/* Modelo de Circuito */}
+                              <div className="md:col-span-4">
+                                  <label className="text-[10px] text-gray-400 font-semibold uppercase tracking-wider mb-1 block">Modelo de Circuito</label>
+                                  <div className="grid grid-cols-5 gap-1 bg-black/50 p-1 rounded-xl border border-white/10">
+                                      {modelList.map(m => (
+                                          <button
+                                              key={m.id}
+                                              onClick={() => setAutoModel(m.id)}
+                                              className={`py-1.5 px-1 rounded-lg text-center transition-all ${autoModel === m.id ? 'bg-[#0A84FF] text-white shadow-sm' : 'text-gray-400 hover:text-white hover:bg-white/5'}`}
+                                          >
+                                              <div className="text-[10px] font-bold leading-tight truncate">{m.label}</div>
+                                              <div className={`text-[8px] leading-tight truncate ${autoModel === m.id ? 'text-blue-100' : 'text-gray-500'}`}>{m.sub}</div>
+                                          </button>
+                                      ))}
+                                  </div>
+                                  <div className="text-[10px] text-gray-400 mt-1 truncate">
+                                      {autoModel === 'digital' && brandSpec.digitalSupport === 'combo_advance'
+                                          ? <span className="text-[#64D2FF]">Combinación inteligente: {brandSpec.def.name} + SCX ADVANCE</span>
+                                          : autoModel === 'rally' && brandSpec.hasRotondas
+                                          ? <span className="text-[#30D158]">Tramo de Rally con rotondas oficiales {brandSpec.def.name}</span>
+                                          : <span>Cierre geométrico verificado · 0,0 cm de desfase</span>}
+                                  </div>
+                              </div>
+
+                              {/* Niveles de Altura */}
+                              <div className="md:col-span-2">
+                                  <label className="text-[10px] text-gray-400 font-semibold uppercase tracking-wider mb-1 block">Niveles / Puentes</label>
+                                  <div className="grid grid-cols-3 gap-1 bg-black/50 p-1 rounded-xl border border-white/10">
+                                      {[1, 2, 3].map(lvl => (
+                                          <button
+                                              key={lvl}
+                                              onClick={() => setAutoLevels(lvl)}
+                                              className={`py-2 rounded-lg text-xs font-bold transition-all ${autoLevels === lvl ? 'bg-violet-500 text-white shadow-sm' : 'text-gray-400 hover:text-white hover:bg-white/5'}`}
+                                          >
+                                              {lvl}N
+                                          </button>
+                                      ))}
+                                  </div>
+                                  <div className="text-[10px] text-gray-400 mt-1 text-center">
+                                      {autoLevels === 1 ? 'Circuito Plano' : autoLevels === 2 ? 'Puente (+1.0)' : 'Doble Puente (+2.0)'}
+                                  </div>
                               </div>
                           </div>
-                          <div className="flex-1 p-5 bg-[#161618]/60 overflow-hidden flex flex-col z-10 relative">
-                              <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 flex-1 min-h-0">
-                                  {/* Panel Izquierdo: 2 divisiones */}
-                                  <div className="grid grid-rows-2 gap-5 min-h-0">
-                                      <div className="mac-card overflow-hidden hover:border-white/20 transition-all group relative flex flex-col min-h-0">
-                                          <MotorShowcase selectedCarId={selectedCarId} currentConfig={carSetups[selectedCarId]} onUpdate={handleUpdateConfig} t={t} />
-                                      </div>
-                                      <div className="mac-card overflow-hidden hover:border-white/20 transition-all group relative flex flex-col min-h-0">
-                                          <TireShowcase selectedCarId={selectedCarId} currentConfig={carSetups[selectedCarId]} onUpdate={handleUpdateConfig} t={t} />
+
+                          {/* Cuerpo: Aviso de incompatibilidad o Grid de 5 Propuestas */}
+                          <div className="flex-1 overflow-y-auto p-5 bg-[#161618]/65 hide-scrollbar">
+                              {autoGenResult.unsupported ? (
+                                  <div className="h-full flex items-center justify-center">
+                                      <div className="mac-card max-w-lg w-full p-6 text-center space-y-4">
+                                          <div className="w-14 h-14 rounded-2xl bg-amber-500/15 border border-amber-400/40 mx-auto flex items-center justify-center">
+                                              <AlertTriangle size={28} className="text-amber-400"/>
+                                          </div>
+                                          <div>
+                                              <h3 className="text-base font-bold text-white">{autoGenResult.title}</h3>
+                                              <p className="text-xs text-gray-400 mt-1.5 leading-relaxed">{autoGenResult.desc}</p>
+                                          </div>
+                                          <div className="pt-2">
+                                              {autoGenResult.suggestedSize ? (
+                                                  <button onClick={() => { setAutoWidth(autoGenResult.suggestedSize.w); setAutoHeight(autoGenResult.suggestedSize.h); }} className="mac-btn-primary px-4 py-2 text-xs font-semibold active:scale-95">
+                                                      Ajustar tablero al mínimo ({autoGenResult.suggestedSize.w} × {autoGenResult.suggestedSize.h} cm)
+                                                  </button>
+                                              ) : (
+                                                  <>
+                                                      <div className="text-[10px] text-gray-400 uppercase tracking-wider font-semibold mb-2">Cambiar en un clic a una marca compatible:</div>
+                                                      <div className="flex flex-wrap justify-center gap-2">
+                                                          {autoGenResult.suggestedBrands.map(bk => (
+                                                              <button key={bk} onClick={() => setAutoBrand(bk)} className="mac-btn-primary px-4 py-2 text-xs font-semibold active:scale-95">
+                                                                  Usar {TRACK_DEFINITIONS[bk]?.name}
+                                                              </button>
+                                                          ))}
+                                                      </div>
+                                                  </>
+                                              )}
+                                          </div>
                                       </div>
                                   </div>
-                                  {/* Panel Derecho: 4 divisiones */}
-                                  <div className="grid grid-cols-2 grid-rows-2 gap-5 min-h-0">
-                                      <div className="mac-card overflow-hidden hover:border-white/20 transition-all group relative flex flex-col min-h-0">
-                                          <GearShowcase selectedCarId={selectedCarId} currentConfig={carSetups[selectedCarId]} onUpdate={handleUpdateConfig} t={t} />
-                                      </div>
-                                      <div className="mac-card overflow-hidden hover:border-white/20 transition-all group relative flex flex-col min-h-0">
-                                          <PinionShowcase selectedCarId={selectedCarId} currentConfig={carSetups[selectedCarId]} onUpdate={handleUpdateConfig} t={t} />
-                                      </div>
-                                      <div className="mac-card overflow-hidden hover:border-white/20 transition-all group relative flex flex-col min-h-0">
-                                          <WeightShowcase selectedCarId={selectedCarId} currentConfig={carSetups[selectedCarId]} onUpdate={handleUpdateConfig} t={t} />
-                                      </div>
-                                      <div className="mac-card overflow-hidden hover:border-white/20 transition-all group relative flex flex-col min-h-0">
-                                          <VoltageShowcase voltage={trackVoltage} setVoltage={setTrackVoltage} t={t} />
-                                      </div>
+                              ) : (
+                                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                                      {autoGenResult.options.map((opt, idx) => {
+                                          const isPartsOpen = expandedPartsIdx === idx;
+                                          return (
+                                          <div
+                                              key={opt.id + '_' + idx}
+                                              onDoubleClick={() => handleApplyAutoCircuit(opt)}
+                                              className={`mac-card overflow-hidden flex flex-col transition-all hover:border-white/25 group ${opt.aiBadge ? 'ring-1 ring-violet-400/60 bg-gradient-to-b from-violet-950/30 to-[#26262a]/70' : ''}`}
+                                          >
+                                              {/* Cabecera tarjeta */}
+                                              <div className="px-3.5 py-2.5 border-b border-white/10 flex items-start justify-between gap-2 bg-white/[0.02]">
+                                                  <div className="min-w-0">
+                                                      <div className="flex items-center gap-1.5">
+                                                          <span className="text-[10px] font-bold text-gray-500 tabular-nums">#{idx + 1}</span>
+                                                          <h3 className="text-xs font-bold text-white truncate">{opt.name}</h3>
+                                                      </div>
+                                                      <p className="text-[10px] text-gray-400 truncate mt-0.5">{opt.subtitle}</p>
+                                                  </div>
+                                                  <div className="flex flex-col items-end shrink-0 gap-1">
+                                                      <span className={`px-2 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wider ${opt.aiBadge ? 'bg-violet-500 text-white' : 'bg-white/10 text-gray-200'}`}>
+                                                          {opt.tag}
+                                                      </span>
+                                                      {opt.isComboDigital && (
+                                                          <span className="px-1.5 py-0.5 rounded text-[8px] font-bold bg-[#0A84FF]/20 text-[#64D2FF] border border-[#0A84FF]/30">+ ADVANCE</span>
+                                                      )}
+                                                  </div>
+                                              </div>
+
+                                              {/* Vista previa del trazado real sobre el tablero */}
+                                              <div className="h-44 w-full bg-[#dce1e8] relative overflow-hidden flex items-center justify-center border-b border-white/10">
+                                                  <MiniTrackPreview circuit={opt} />
+                                                  <div className="absolute top-2 left-2 flex gap-1.5">
+                                                      <span className="px-2 py-0.5 rounded-md bg-black/75 backdrop-blur-sm text-[10px] font-semibold text-white tabular-nums">
+                                                          {opt.lengthMeters} m
+                                                      </span>
+                                                      <span className="px-2 py-0.5 rounded-md bg-black/75 backdrop-blur-sm text-[10px] font-semibold text-[#64D2FF] tabular-nums">
+                                                          {opt.pieceCount} pzs
+                                                      </span>
+                                                  </div>
+                                                  <div className="absolute bottom-2 right-2 flex gap-1.5">
+                                                      <span className="px-2 py-0.5 rounded-md backdrop-blur-sm text-[10px] font-bold tabular-nums bg-emerald-600/90 text-white">
+                                                          Dentro · {opt.utilizationPct}% tablero
+                                                      </span>
+                                                  </div>
+                                                  {opt.aiBadge && (
+                                                      <div className="absolute top-2 right-2 px-2 py-0.5 rounded-md bg-violet-600/90 backdrop-blur-sm text-[9px] font-bold text-white flex items-center gap-1 shadow">
+                                                          <Sparkles size={10}/> IA {opt.aiMatch}%
+                                                      </div>
+                                                  )}
+                                              </div>
+
+                                              {/* Métricas + Desplegable de piezas + Acción */}
+                                              <div className="p-3 flex flex-col gap-2.5 bg-black/25 flex-1 justify-between">
+                                                  <div className="flex items-center justify-between text-[10px] text-gray-300">
+                                                      <span className="tabular-nums">Huella: <strong className="text-white">{opt.realW}×{opt.realH} cm</strong></span>
+                                                      <button
+                                                          onClick={() => setExpandedPartsIdx(isPartsOpen ? null : idx)}
+                                                          className="text-[#64D2FF] hover:text-white font-semibold flex items-center gap-1 transition-colors"
+                                                      >
+                                                          <Layers size={11}/> {isPartsOpen ? 'Ocultar piezas' : 'Ver piezas'}
+                                                      </button>
+                                                  </div>
+
+                                                  {isPartsOpen && (
+                                                      <div className="bg-black/45 border border-white/10 rounded-lg p-2 max-h-28 overflow-y-auto hide-scrollbar space-y-1">
+                                                          {opt.partsSummary.map(([label, qty]) => (
+                                                              <div key={label} className="flex justify-between text-[10px]">
+                                                                  <span className="text-gray-300 truncate pr-2">{label}</span>
+                                                                  <span className="text-[#64D2FF] font-bold tabular-nums shrink-0">×{qty}</span>
+                                                              </div>
+                                                          ))}
+                                                      </div>
+                                                  )}
+
+                                                  <button
+                                                      onClick={() => handleApplyAutoCircuit(opt)}
+                                                      className={`w-full py-2 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition-all active:scale-95 ${opt.aiBadge ? 'bg-gradient-to-r from-violet-500 to-[#0A84FF] text-white shadow-[0_4px_15px_rgba(99,102,241,0.4)] hover:brightness-110' : 'mac-btn-primary'}`}
+                                                  >
+                                                      <CheckCircle2 size={14}/> Cargar este circuito
+                                                  </button>
+                                              </div>
+                                          </div>
+                                          );
+                                      })}
                                   </div>
-                              </div>
+                              )}
                           </div>
                       </div>
                   </div>
-              )}
+                  );
+              })()}
 
               <div className="mac-header z-20 flex flex-col shrink-0 relative">
                   <div className="flex flex-col px-4 py-2.5"> 
@@ -4476,6 +6095,7 @@
                       <button onClick={() => setShowLoadModal(true)} title={t.tools.open} className="mac-btn flex items-center justify-center gap-2 px-3.5 py-2 font-semibold text-xs cursor-pointer shrink-0"><FolderOpen size={15} className="text-yellow-400"/> {t.tools.open}</button>
                       <button onClick={generateReport} title={t.tools.report} className="mac-btn flex items-center justify-center gap-2 px-3.5 py-2 font-semibold text-xs shrink-0"><FileText size={15} className="text-teal-400"/> {t.tools.report}</button>
                       <button onClick={() => { setShowBoardTools(!showBoardTools); setShowBridgesTools(false); setShowMultiLaneTools(false); setShowBordersTools(false); setIsPaintElevationMode(false); setPaintBorderMode('none'); setShowChat(false); }} title={t.tools.board} className={`flex items-center justify-center gap-2 px-3.5 py-2 font-semibold text-xs shrink-0 ${showBoardTools ? 'mac-btn-primary' : 'mac-btn'}`}><Square size={15} className="text-green-400"/> {t.tools.board}</button>
+                      <button onClick={openAutoCircuitsStudio} title={t.tools.autoCircuits} className={`relative overflow-hidden flex items-center justify-center gap-2 px-4 py-2 rounded-lg font-bold text-xs shrink-0 border transition-all active:scale-95 ${showAutoCircuitsModal ? 'bg-gradient-to-r from-violet-500 to-[#0A84FF] text-white border-white/40 shadow-[0_0_22px_rgba(139,92,246,0.75)]' : 'bg-gradient-to-r from-violet-600/85 via-indigo-600/85 to-[#0A84FF]/90 text-white border-violet-300/40 shadow-[0_0_16px_rgba(99,102,241,0.45)] hover:shadow-[0_0_24px_rgba(139,92,246,0.75)] hover:brightness-110'}`}><Sparkles size={15} className="text-amber-300"/> {t.tools.autoCircuits}</button>
                       <button onClick={() => { setShowBordersTools(!showBordersTools); setShowBoardTools(false); setShowBridgesTools(false); setShowMultiLaneTools(false); setIsPaintElevationMode(false); setPaintBorderMode('none'); setShowChat(false); }} title={t.tools.borders} className={`flex items-center justify-center gap-2 px-3.5 py-2 font-semibold text-xs shrink-0 ${showBordersTools ? 'mac-btn-primary' : 'mac-btn'}`}><Shield size={15} className="text-red-400"/> {t.borders.title}</button>
                       <button onClick={() => { setShowMultiLaneTools(!showMultiLaneTools); setShowBoardTools(false); setShowBridgesTools(false); setShowBordersTools(false); setIsPaintElevationMode(false); setPaintBorderMode('none'); setShowChat(false); }} title={t.tools.multilane} className={`flex items-center justify-center gap-2 px-3.5 py-2 font-semibold text-xs shrink-0 ${showMultiLaneTools ? 'mac-btn-primary' : 'mac-btn'}`}><Hash size={15} className="text-amber-400"/> {t.tools.multilane}</button>
                       <button onClick={handleCoserPista} title={t.tools.stitch} className="mac-btn flex items-center justify-center gap-2 px-3.5 py-2 font-semibold text-xs shrink-0"><GitCommit size={15} className="text-emerald-400"/> {t.tools.stitch}</button>
@@ -4805,6 +6425,38 @@
             try { const root = ReactDOM.createRoot(rootElement); root.render(<SlotDesigner />); } 
             catch (error) { console.error("Error al renderizar:", error); document.getElementById('loading-screen').innerHTML = `<h2 class="text-xl text-red-500 font-bold">Error fatal</h2><p class="text-white">${error.message}</p>`; }
         }
+    </script>
+    <script>
+        // Compilación controlada de JSX con compact: true para evitar el aviso de 500KB de Babel y acelerar el arranque
+        (function bootSlotDesigner() {
+            const srcEl = document.getElementById('app-jsx');
+            if (!srcEl) return;
+            if (typeof Babel === 'undefined') {
+                setTimeout(bootSlotDesigner, 50);
+                return;
+            }
+            try {
+                const { code } = Babel.transform(srcEl.textContent, {
+                    presets: ['react'],
+                    compact: true,
+                    comments: false
+                });
+                const execScript = document.createElement('script');
+                execScript.textContent = code;
+                document.body.appendChild(execScript);
+            } catch (err) {
+                console.error("Error de compilación JSX:", err);
+                const ls = document.getElementById('loading-screen');
+                const ed = document.getElementById('error-msg');
+                if (ls && ed) {
+                    ls.style.zIndex = "10000";
+                    ls.style.display = "flex";
+                    ls.style.opacity = "1";
+                    ed.style.display = "block";
+                    ed.innerHTML = `<strong>Error de compilación:</strong><br>${err.message}`;
+                }
+            }
+        })();
     </script>
 </body>
 </html>
