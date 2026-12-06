@@ -81,19 +81,44 @@
         @keyframes pulse-neon { 0% { opacity: 0.85; transform: scale(1); } 100% { opacity: 1; transform: scale(1.01); } }
         @keyframes load-scan { 0% { left: -45%; } 100% { left: 100%; } }
         
-        /* BLOQUEO DE ORIENTACIÓN (Solo visible en móviles verticales pequeños) */
-        #orientation-warning { display: none; }
-        @media (max-width: 640px) and (orientation: portrait) {
-            #orientation-warning {
-                display: flex; position: fixed; inset: 0; z-index: 10000;
-                background: #000000; color: #0a84ff;
-                flex-direction: column; align-items: center; justify-content: center;
-                text-align: center; padding: 2rem;
+        /* INDICADOR VISUAL AUTOMÁTICO SI EL MÓVIL/TABLET ESTÁ EN VERTICAL */
+        @media screen and (orientation: portrait) {
+            #portrait-warning-pill {
+                display: inline-flex !important;
             }
-            #root { display: none; }
-            .rotate-icon { animation: rotate-phone 2s infinite ease-in-out; margin-bottom: 2rem; }
         }
-        @keyframes rotate-phone { 0%, 10% { transform: rotate(0deg); } 40%, 60% { transform: rotate(90deg); } 90%, 100% { transform: rotate(90deg); } }
+
+        /* ANIMACIÓN MÓVIL MINIMALISTA EN POSICIÓN DE PANTALLA */
+        :root {
+            --phone-target-rot: -90deg;
+        }
+        .minimal-phone-svg {
+            animation: phoneRotateScreen 3s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+            transform-origin: center center;
+            will-change: transform, opacity;
+        }
+        .minimal-phone-screen {
+            animation: phoneScreenPulse 3s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+        }
+        @keyframes phoneRotateScreen {
+            0%, 15% {
+                transform: rotate(0deg) scale(0.94);
+                opacity: 0.78;
+            }
+            42%, 74% {
+                transform: rotate(var(--phone-target-rot)) scale(1.04);
+                opacity: 1;
+            }
+            92%, 100% {
+                transform: rotate(0deg) scale(0.94);
+                opacity: 0.78;
+            }
+        }
+        @keyframes phoneScreenPulse {
+            0%, 20% { opacity: 0.06; }
+            45%, 72% { opacity: 0.24; }
+            90%, 100% { opacity: 0.06; }
+        }
 
         /* UI HELPERS & FONTS */
         .btn-spectacular-shimmer::after {
@@ -131,20 +156,54 @@
     </style>
 </head>
 <body>
-    <!-- PANTALLA DE BLOQUEO DE ORIENTACIÓN -->
-    <div id="orientation-warning">
-        <svg class="rotate-icon" width="80" height="80" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-            <rect x="5" y="2" width="14" height="20" rx="2" ry="2"></rect>
-            <path d="M12 18h.01"></path>
-        </svg>
-        <h2 id="orient-title" class="text-2xl font-black uppercase tracking-widest mb-2 text-white text-center">
-            Gira tu dispositivo <br/>
-            <span class="text-[#39ff14] text-lg mt-1 block">Rotate your device</span>
-        </h2>
-        <p id="orient-desc" class="text-gray-400 font-mono text-sm max-w-xs text-center mt-4">
-            <span class="block mb-2">Esta experiencia 3D está diseñada para PC, Mac y Tablets en modo horizontal.</span>
-            <span class="block text-gray-500 text-xs">This 3D experience is designed for PC, Mac and Tablets in landscape mode.</span>
-        </p>
+    <!-- ==================== PÁGINA PREVIA ULTRA MINIMALISTA (FONDO NEGRO PURO · MODO HORIZONTAL + FULLSCREEN) ==================== -->
+    <div id="preAppLandscapeGate" class="fixed inset-0 z-[10000] bg-black flex flex-col items-center justify-center p-6 select-none overflow-hidden">
+        <div class="max-w-sm w-full flex flex-col items-center text-center gap-7">
+            <!-- Cuadro con móvil minimalista animado hacia la posición de la pantalla -->
+            <div class="w-16 h-16 rounded-2xl border border-white/15 bg-white/[0.04] shadow-[inset_0_1px_0_rgba(255,255,255,0.12)] flex items-center justify-center text-white/95 relative overflow-hidden">
+                <svg id="minimalPhoneIcon" class="minimal-phone-svg" width="34" height="34" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Móvil en posición horizontal">
+                    <!-- Cuerpo exterior del móvil -->
+                    <rect x="10" y="4" width="16" height="28" rx="3.4" stroke="currentColor" stroke-width="1.6" fill="rgba(255,255,255,0.03)"></rect>
+                    <!-- Pantalla interior con brillo suave al ponerse horizontal -->
+                    <rect class="minimal-phone-screen" x="11.8" y="6.8" width="12.4" height="22.4" rx="1.6" fill="currentColor"></rect>
+                    <!-- Isla / auricular superior minimalista -->
+                    <line x1="15.8" y1="6.4" x2="20.2" y2="6.4" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" opacity="0.75"></line>
+                    <!-- Indicador inferior tipo iPhone -->
+                    <line x1="15" y1="29.4" x2="21" y2="29.4" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" opacity="0.85"></line>
+                </svg>
+            </div>
+
+            <!-- Identidad tipográfica limpia -->
+            <div class="space-y-1.5">
+                <p class="text-[10px] font-semibold tracking-[0.28em] text-neutral-500 uppercase">by Albert Closa</p>
+                <h1 class="text-2xl sm:text-3xl font-black tracking-tight text-white">
+                    SLOT CIRCUIT <span class="font-light text-neutral-400">3D PLAYER</span>
+                </h1>
+                <p class="text-xs text-neutral-500 pt-1">
+                    Formato panorámico horizontal
+                </p>
+            </div>
+
+            <!-- Aviso discreto solo si el dispositivo está en vertical -->
+            <div id="portrait-warning-pill" class="hidden items-center gap-2 px-3.5 py-1.5 rounded-full border border-white/15 bg-white/[0.04] text-neutral-300 text-[11px] font-medium">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-white/70">
+                    <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"></path>
+                    <path d="M21 3v5h-5"></path>
+                </svg>
+                <span>Gira el dispositivo en horizontal</span>
+            </div>
+
+            <!-- Acción principal minimalista estilo Apple -->
+            <div class="w-full flex flex-col items-center gap-3 pt-1">
+                <button type="button" onclick="enterApplicationInLandscape(true)" class="w-full py-3.5 px-6 rounded-full bg-white text-black hover:bg-neutral-200 font-bold text-xs tracking-widest uppercase transition cursor-pointer">
+                    ENTRAR
+                </button>
+
+                <button type="button" onclick="enterApplicationInLandscape(false)" class="text-[11px] font-medium text-neutral-600 hover:text-neutral-300 transition cursor-pointer">
+                    Continuar en ventana
+                </button>
+            </div>
+        </div>
     </div>
 
     <div id="loading-screen">
@@ -159,9 +218,56 @@
     <div id="root"></div>
     
     <script>
+        function syncPhoneIconDirection() {
+            const type = (screen.orientation && screen.orientation.type) ? screen.orientation.type : '';
+            const angle = (screen.orientation && typeof screen.orientation.angle === 'number')
+                ? screen.orientation.angle
+                : (typeof window.orientation === 'number' ? window.orientation : 0);
+            const rot = (type === 'landscape-secondary' || angle === -90 || angle === 270) ? '90deg' : '-90deg';
+            document.documentElement.style.setProperty('--phone-target-rot', rot);
+        }
+        syncPhoneIconDirection();
+        window.addEventListener('orientationchange', syncPhoneIconDirection);
+        window.addEventListener('resize', syncPhoneIconDirection);
+
+        let appWakeLock = null;
+        async function requestAppWakeLock() {
+            if ('wakeLock' in navigator && !appWakeLock) {
+                try {
+                    appWakeLock = await navigator.wakeLock.request('screen');
+                    appWakeLock.addEventListener('release', () => { appWakeLock = null; });
+                } catch (e) {}
+            }
+        }
+
+        async function enterApplicationInLandscape(requestFullscreenAndLock = true) {
+            const gate = document.getElementById('preAppLandscapeGate');
+            if (requestFullscreenAndLock) {
+                try {
+                    const docEl = document.documentElement;
+                    if (!document.fullscreenElement && !document.webkitFullscreenElement) {
+                        if (docEl.requestFullscreen) await docEl.requestFullscreen();
+                        else if (docEl.webkitRequestFullscreen) await docEl.webkitRequestFullscreen();
+                        else if (docEl.mozRequestFullScreen) await docEl.mozRequestFullScreen();
+                        else if (docEl.msRequestFullscreen) await docEl.msRequestFullscreen();
+                    }
+                } catch (e) {}
+                try {
+                    if (screen.orientation && typeof screen.orientation.lock === 'function') {
+                        await screen.orientation.lock('landscape');
+                    }
+                } catch (e) {}
+            }
+            if (gate) {
+                gate.classList.add('hidden');
+                gate.classList.remove('flex');
+            }
+            requestAppWakeLock();
+        }
+
         window.onerror = function(msg, url, line, col, error) {
             const ls = document.getElementById('loading-screen'); const ed = document.getElementById('error-msg');
-            if(ls && ed) { ls.style.zIndex="10000"; ls.style.display="flex"; ls.style.opacity="1"; ed.style.display="block"; ed.innerHTML=`<strong>Error Detectado:</strong><br>${msg}<br><small>Línea: ${line}</small>`; }
+            if(ls && ed) { ls.style.zIndex="20000"; ls.style.display="flex"; ls.style.opacity="1"; ed.style.display="block"; ed.innerHTML=`<strong>Error Detectado:</strong><br>${msg}<br><small>Línea: ${line}</small>`; }
             return false;
         };
 
@@ -377,13 +483,18 @@
         null
     );
 
-    const requestAppFullscreen = () => {
+    const requestAppFullscreen = async () => {
         const el = document.documentElement;
         const req = el.requestFullscreen || el.webkitRequestFullscreen || el.mozRequestFullScreen || el.msRequestFullscreen;
         if (!req) return Promise.reject(new Error('Fullscreen API no soportada'));
         try {
             const res = req.call(el);
-            return res && typeof res.then === 'function' ? res : Promise.resolve();
+            if (res && typeof res.then === 'function') await res;
+            if (screen.orientation && typeof screen.orientation.lock === 'function') {
+                try { await screen.orientation.lock('landscape'); } catch (e) {}
+            }
+            if (typeof requestAppWakeLock === 'function') requestAppWakeLock();
+            return Promise.resolve();
         } catch (err) {
             return Promise.reject(err);
         }
@@ -7688,60 +7799,6 @@
 
         function Slot3DPlayer() {
           const [lang, setLang] = useState(() => localStorage.getItem('slot_lang') || 'es');
-          const [isAppFullscreen, setIsAppFullscreen] = useState(() => !!getFullscreenElement());
-          const [fsDismissed, setFsDismissed] = useState(false);
-
-          const forceEnterFullscreen = () => {
-              if (!getFullscreenElement()) {
-                  requestAppFullscreen()
-                      .then(() => {
-                          setIsAppFullscreen(true);
-                          setFsDismissed(false);
-                      })
-                      .catch(() => {
-                          // Si el entorno/iframe bloquea la API de pantalla completa, permite continuar sin bloquear al usuario
-                          setFsDismissed(true);
-                      });
-              } else {
-                  setIsAppFullscreen(true);
-              }
-          };
-
-          // MANTENER SIEMPRE EN PANTALLA COMPLETA (AUTO-FULLSCREEN MULTINAVEGADOR)
-          useEffect(() => {
-              const onFsChange = () => {
-                  const active = !!getFullscreenElement();
-                  setIsAppFullscreen(active);
-                  if (active) setFsDismissed(false);
-              };
-
-              const tryAutoFs = () => {
-                  if (!getFullscreenElement()) {
-                      requestAppFullscreen().catch(() => {});
-                  }
-              };
-
-              tryAutoFs();
-
-              document.addEventListener('fullscreenchange', onFsChange);
-              document.addEventListener('webkitfullscreenchange', onFsChange);
-              document.addEventListener('mozfullscreenchange', onFsChange);
-              document.addEventListener('MSFullscreenChange', onFsChange);
-
-              window.addEventListener('click', tryAutoFs, { capture: true, passive: true });
-              window.addEventListener('touchend', tryAutoFs, { capture: true, passive: true });
-              window.addEventListener('keydown', tryAutoFs, { capture: true, passive: true });
-
-              return () => {
-                  document.removeEventListener('fullscreenchange', onFsChange);
-                  document.removeEventListener('webkitfullscreenchange', onFsChange);
-                  document.removeEventListener('mozfullscreenchange', onFsChange);
-                  document.removeEventListener('MSFullscreenChange', onFsChange);
-                  window.removeEventListener('click', tryAutoFs, { capture: true });
-                  window.removeEventListener('touchend', tryAutoFs, { capture: true });
-                  window.removeEventListener('keydown', tryAutoFs, { capture: true });
-              };
-          }, []);
 
           const t = (key) => {
               if (TRANSLATIONS[lang] && TRANSLATIONS[lang][key]) return TRANSLATIONS[lang][key];
@@ -7973,42 +8030,10 @@
             r.readAsText(f); 
           };
 
-          const fullscreenOverlay = (!isAppFullscreen && !fsDismissed) ? (
-              <div
-                  onClick={forceEnterFullscreen}
-                  onTouchEnd={(e) => { e.preventDefault(); forceEnterFullscreen(); }}
-                  className="fixed inset-0 z-[100000] bg-black/75 backdrop-blur-md flex flex-col items-center justify-center p-6 cursor-pointer select-none animate-in"
-              >
-                  <div className="mac-window p-8 max-w-md w-full flex flex-col items-center text-center gap-5 border border-[#0a84ff]/50">
-                      <div className="w-16 h-16 rounded-2xl bg-[#0a84ff]/20 border border-[#0a84ff] flex items-center justify-center text-[#0a84ff] shadow-[0_0_30px_rgba(10,132,255,0.4)]">
-                          <Maximize size={32} />
-                      </div>
-                      <div>
-                          <h2 className="text-xl font-bold text-white tracking-wide">
-                              {lang === 'en' ? 'FULLSCREEN MODE' : 'MODO PANTALLA COMPLETA'}
-                          </h2>
-                          <p className="text-sm text-gray-300 mt-2">
-                              {lang === 'en'
-                                  ? 'Tap or click anywhere to launch the application in fullscreen.'
-                                  : 'Pulsa en cualquier lugar para activar la pantalla completa del navegador.'}
-                          </p>
-                      </div>
-                      <button
-                          type="button"
-                          onClick={(e) => { e.stopPropagation(); forceEnterFullscreen(); }}
-                          className="w-full py-3.5 px-6 rounded-xl bg-[#0a84ff] hover:bg-[#0070e0] text-white font-bold text-sm tracking-wider uppercase transition-all shadow-lg"
-                      >
-                          {lang === 'en' ? 'ENTER FULLSCREEN' : 'ACTIVAR PANTALLA COMPLETA'}
-                      </button>
-                  </div>
-              </div>
-          ) : null;
-
           if (circuitData) {
             return (
                 <LanguageContext.Provider value={{ lang, t, handleLangChange }}>
                     <React.Fragment>
-                        {fullscreenOverlay}
                         <Telemetry3DViewer 
                             circuitData={circuitData} 
                             carSettings={carSettings} 
@@ -8023,7 +8048,6 @@
 
           return (
             <LanguageContext.Provider value={{ lang, t, handleLangChange }}>
-                {fullscreenOverlay}
                 <div className="flex flex-col h-[100dvh] w-full overflow-hidden font-sans select-none text-gray-100 justify-center items-center relative" style={{ background: 'radial-gradient(circle at 20% 20%, #1e3a8a 0%, #0f172a 45%, #020617 100%)' }}>
                     
                     {/* BARRA DE MENÚ SUPERIOR ESTILO MACOS */}
