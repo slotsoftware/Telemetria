@@ -2570,7 +2570,7 @@
                 garage: { motorPower: 'MOTOR & POTENCIA', tires: 'NEUMÁTICOS & AGARRE', transmission: 'TRANSMISIÓN & DESARROLLO', gears: 'CORONAS', pinions: 'PIÑONES', digitalScale: 'BÁSCULA DIGITAL', powerSupply: 'FUENTE DS-3' },
                 report: { date: 'Fecha:', generated: 'Generado automáticamente', metrics: 'Métricas del Circuito', total: 'TOTAL PIEZAS', pPiece: 'Pieza', pCat: 'Categoría', pQty: 'Cantidad', pTotal: 'TOTAL', page: 'Página' },
                 tools: { move: 'MOVER TABLERO', save: 'GUARDAR', open: 'ABRIR', report: 'INFORME', board: 'TABLERO', autoCircuits: 'AUTO CIRCUITOS', bridges: 'PUENTES', community: 'COMUNIDAD', fullscreen: 'FULLSCREEN', publish: 'PUBLICAR', multilane: 'MULTI-CARRIL', stitch: 'COSER PISTA', borders: 'BORDES', chat: 'CHAT', branch: 'BIFURCACIÓN' },
-                fsGate: { badge: 'MODO PANTALLA COMPLETA', title: 'Track Designer 2D', subtitle: 'Los navegadores requieren un toque para activar la pantalla completa automática.', cta: 'ENTRAR A PANTALLA COMPLETA', hint: 'Haz clic en cualquier lugar o pulsa cualquier tecla', skip: 'Continuar en ventana' },
+                fsGate: { badge: 'by Albert Closa', title: 'Track Designer 2D', subtitle: 'Formato panorámico horizontal · Pantalla completa', cta: 'ENTRAR', skip: 'Continuar en ventana' },
                 actions: { undo: 'DESHACER', redo: 'REHACER', zoomOut: 'ALEJAR', center: 'CENTRAR', zoomIn: 'ACERCAR', sim: 'SIMULACIÓN', deco: 'DECORACION', clubs: 'CLUBS DE SLOT', multiselect: 'MULTI-SEL', game2d: 'GARAJE 3D', game3d: '3D GAME', new: 'NUEVO' },
                 board: { title: 'TABLERO', rect: 'Medidas (Rectángulo)', create: 'Crear Rectángulo', manual: 'Manual (Punto a Punto)', length: 'Longitud:', up: 'ARRIBA', down: 'ABAJO', left: 'IZQ', right: 'DER', close: 'CIERRE', clear: 'BORRAR', exit: 'SALIR DEL TABLERO' },
                 borders: { title: 'PIANOS Y BORDES', auto: 'Pianos Automáticos', autoDesc: 'Añade bordes exteriores en curvas.', paintLeft: 'Pintar Borde IZQ', paintRight: 'Pintar Borde DER', clear: 'Borrar Bordes Manuales', close: 'SALIR DE BORDES' },
@@ -2598,7 +2598,7 @@
                 garage: { motorPower: 'MOTOR & POWER', tires: 'TIRES & GRIP', transmission: 'TRANSMISSION & GEARING', gears: 'CROWN GEARS', pinions: 'PINIONS', digitalScale: 'DIGITAL SCALE', powerSupply: 'POWER SUPPLY' },
                 report: { date: 'Date:', generated: 'Auto-generated', metrics: 'Track Metrics', total: 'TOTAL PIECES', pPiece: 'Piece', pCat: 'Category', pQty: 'Quantity', pTotal: 'TOTAL', page: 'Page' },
                 tools: { move: 'MOVE CANVAS', save: 'SAVE', open: 'OPEN', report: 'REPORT', board: 'BOARD', autoCircuits: 'AUTO TRACKS', bridges: 'BRIDGES', community: 'COMMUNITY', fullscreen: 'FULLSCREEN', publish: 'PUBLISH', multilane: 'MULTI-LANE', stitch: 'STITCH TRACK', borders: 'BORDERS', chat: 'CHAT', branch: 'BRANCH' },
-                fsGate: { badge: 'FULLSCREEN MODE', title: 'Track Designer 2D', subtitle: 'Browsers require one tap to activate automatic fullscreen mode.', cta: 'ENTER FULLSCREEN', hint: 'Click anywhere or press any key', skip: 'Continue in window' },
+                fsGate: { badge: 'by Albert Closa', title: 'Track Designer 2D', subtitle: 'Landscape panoramic format · Fullscreen mode', cta: 'ENTER', skip: 'Continue in window' },
                 actions: { undo: 'UNDO', redo: 'REDO', zoomOut: 'ZOOM OUT', center: 'CENTER', zoomIn: 'ZOOM IN', sim: 'SIMULATION', deco: 'DECORATION', clubs: 'SLOT CLUBS', multiselect: 'MULTI-SEL', game2d: '3D GARAGE', game3d: '3D GAME', new: 'NEW' },
                 board: { title: 'BOARD', rect: 'Dimensions (Rect)', create: 'Create Rectangle', manual: 'Manual (Point to Point)', length: 'Length:', up: 'UP', down: 'DOWN', left: 'LEFT', right: 'RIGHT', close: 'CLOSE', clear: 'CLEAR', exit: 'EXIT BOARD' },
                 borders: { title: 'KERBS & BORDERS', auto: 'Auto Kerbs', autoDesc: 'Adds outer borders on all curves.', paintLeft: 'Paint LEFT Kerb', paintRight: 'Paint RIGHT Kerb', clear: 'Clear Manual Kerbs', close: 'EXIT BORDERS' },
@@ -3817,129 +3817,50 @@
           const pieces = history[historyStep]; 
           
           const [isFullScreen, setIsFullScreen] = useState(false); 
-          const [showFullscreenGate, setShowFullscreenGate] = useState(false);
-          const userExitedFsRef = useRef(false);
+          const [showFullscreenGate, setShowFullscreenGate] = useState(true);
 
-          const getFsElement = () => document.fullscreenElement || document.webkitFullscreenElement || document.mozFullScreenElement || document.msFullscreenElement;
-
-          const requestAppFullscreen = () => {
-              if (getFsElement()) {
-                  setIsFullScreen(true);
-                  setShowFullscreenGate(false);
-                  return true;
+          const enterApplicationInFullscreen = async (requestFsAndLock = true) => {
+              if (requestFsAndLock) {
+                  try {
+                      const docEl = document.documentElement;
+                      if (!document.fullscreenElement) {
+                          if (docEl.requestFullscreen) await docEl.requestFullscreen();
+                          else if (docEl.webkitRequestFullscreen) await docEl.webkitRequestFullscreen();
+                          else if (docEl.mozRequestFullScreen) await docEl.mozRequestFullScreen();
+                          else if (docEl.msRequestFullscreen) await docEl.msRequestFullscreen();
+                      }
+                  } catch (e) {}
+                  try {
+                      if (screen.orientation && typeof screen.orientation.lock === 'function') {
+                          await screen.orientation.lock('landscape');
+                      }
+                  } catch (e) {}
               }
-              const el = document.documentElement;
-              try {
-                  if (el.requestFullscreen) {
-                      let promise;
-                      try {
-                          promise = el.requestFullscreen({ navigationUI: 'hide' });
-                      } catch (optErr) {
-                          promise = el.requestFullscreen();
-                      }
-                      if (promise && typeof promise.then === 'function') {
-                          promise.then(() => {
-                              setIsFullScreen(true);
-                              setShowFullscreenGate(false);
-                              setTimeout(() => setWindowSize({ w: window.innerWidth, h: window.innerHeight }), 80);
-                          }).catch(() => {});
-                      }
-                      return true;
-                  } else if (el.webkitRequestFullscreen) {
-                      el.webkitRequestFullscreen();
-                      setIsFullScreen(true);
-                      setShowFullscreenGate(false);
-                      setTimeout(() => setWindowSize({ w: window.innerWidth, h: window.innerHeight }), 80);
-                      return true;
-                  } else if (el.mozRequestFullScreen) {
-                      el.mozRequestFullScreen();
-                      setIsFullScreen(true);
-                      setShowFullscreenGate(false);
-                      return true;
-                  } else if (el.msRequestFullscreen) {
-                      el.msRequestFullscreen();
-                      setIsFullScreen(true);
-                      setShowFullscreenGate(false);
-                      return true;
-                  }
-              } catch (e) {}
-              return false;
+              setShowFullscreenGate(false);
+              setIsFullScreen(Boolean(document.fullscreenElement || document.webkitFullscreenElement));
+              setTimeout(() => setWindowSize({ w: window.innerWidth, h: window.innerHeight }), 60);
           };
 
           useEffect(() => {
-              const canUseFullscreen = Boolean(
-                  document.fullscreenEnabled ||
-                  document.webkitFullscreenEnabled ||
-                  document.mozFullScreenEnabled ||
-                  document.documentElement.requestFullscreen ||
-                  document.documentElement.webkitRequestFullscreen
-              );
-
               const handleFsChange = () => {
-                  const active = Boolean(getFsElement());
+                  const active = Boolean(document.fullscreenElement || document.webkitFullscreenElement || document.mozFullScreenElement || document.msFullscreenElement);
                   setIsFullScreen(active);
-                  if (active) {
-                      setShowFullscreenGate(false);
-                  }
-                  setTimeout(() => {
-                      setWindowSize({ w: window.innerWidth, h: window.innerHeight });
-                  }, 60);
+                  if (active) setShowFullscreenGate(false);
+                  setTimeout(() => setWindowSize({ w: window.innerWidth, h: window.innerHeight }), 60);
               };
 
-              // 1. Intento directo al abrir (funciona en modo quiosco / PWA / navegadores permisivos)
-              requestAppFullscreen();
-
-              // 2. Si el navegador bloquea el fullscreen automático sin gesto del usuario,
-              // mostramos el lanzador instantáneo para activarlo con el primer clic o tecla.
-              const gateTimer = setTimeout(() => {
-                  const isStandalone = window.matchMedia && (window.matchMedia('(display-mode: fullscreen)').matches || window.matchMedia('(display-mode: standalone)').matches);
-                  if (!getFsElement() && !userExitedFsRef.current && canUseFullscreen && !isStandalone) {
-                      setShowFullscreenGate(true);
-                  }
-              }, 250);
-
-              // Respaldo adicional por si el usuario interactúa antes o cierra el lanzador sin entrar
-              const handleFallbackGesture = () => {
-                  if (!userExitedFsRef.current && !getFsElement()) {
-                      requestAppFullscreen();
-                  }
-              };
-
-              window.addEventListener('pointerdown', handleFallbackGesture, true);
-              window.addEventListener('click', handleFallbackGesture, true);
-              window.addEventListener('touchend', handleFallbackGesture, true);
               document.addEventListener('fullscreenchange', handleFsChange);
               document.addEventListener('webkitfullscreenchange', handleFsChange);
               document.addEventListener('mozfullscreenchange', handleFsChange);
               document.addEventListener('MSFullscreenChange', handleFsChange);
 
               return () => {
-                  clearTimeout(gateTimer);
-                  window.removeEventListener('pointerdown', handleFallbackGesture, true);
-                  window.removeEventListener('click', handleFallbackGesture, true);
-                  window.removeEventListener('touchend', handleFallbackGesture, true);
                   document.removeEventListener('fullscreenchange', handleFsChange);
                   document.removeEventListener('webkitfullscreenchange', handleFsChange);
                   document.removeEventListener('mozfullscreenchange', handleFsChange);
                   document.removeEventListener('MSFullscreenChange', handleFsChange);
               };
           }, []);
-
-          useEffect(() => {
-              if (!showFullscreenGate) return;
-              const onGateKeyDown = (e) => {
-                  if (e.key === 'Escape') {
-                      userExitedFsRef.current = true;
-                      setShowFullscreenGate(false);
-                      return;
-                  }
-                  userExitedFsRef.current = false;
-                  requestAppFullscreen();
-                  setShowFullscreenGate(false);
-              };
-              window.addEventListener('keydown', onGateKeyDown, true);
-              return () => window.removeEventListener('keydown', onGateKeyDown, true);
-          }, [showFullscreenGate]);
 
           const [showLoadModal, setShowLoadModal] = useState(false);
           const [previewData, setPreviewData] = useState(null);
@@ -4896,20 +4817,20 @@
               setView({ x: (cw / 2) - (centerX * newScale), y: (ch / 2) - (centerY * newScale), scale: newScale }); 
           };
           
-          const toggleFullScreen = () => {
-              if (!getFsElement()) {
-                  userExitedFsRef.current = false;
-                  requestAppFullscreen();
-              } else {
-                  userExitedFsRef.current = true;
-                  const exit = document.exitFullscreen || document.webkitExitFullscreen || document.mozCancelFullScreen || document.msExitFullscreen;
-                  if (exit) {
-                      Promise.resolve(exit.call(document)).then(() => {
-                          setIsFullScreen(false);
-                          setTimeout(() => setWindowSize({ w: window.innerWidth, h: window.innerHeight }), 60);
-                      }).catch(() => {});
+          const toggleFullScreen = async () => {
+              try {
+                  if (!document.fullscreenElement && !document.webkitFullscreenElement) {
+                      const docEl = document.documentElement;
+                      if (docEl.requestFullscreen) await docEl.requestFullscreen();
+                      else if (docEl.webkitRequestFullscreen) await docEl.webkitRequestFullscreen();
+                      setIsFullScreen(true);
+                  } else {
+                      if (document.exitFullscreen) await document.exitFullscreen();
+                      else if (document.webkitExitFullscreen) await document.webkitExitFullscreen();
+                      setIsFullScreen(false);
                   }
-              }
+              } catch (e) {}
+              setTimeout(() => setWindowSize({ w: window.innerWidth, h: window.innerHeight }), 60);
           };
 
           const handleWheel = (e) => setView({ ...view, scale: Math.max(0.5, Math.min(20.0, view.scale - e.deltaY * 0.001 * view.scale)) });
@@ -5566,49 +5487,34 @@
             <div className={`flex flex-col h-[100dvh] w-full bg-[#0a0a0a] overflow-hidden font-sans select-none text-gray-200 ${isBoardMoveMode ? 'cursor-move' : 'cursor-grab'}`}>
 
               {showFullscreenGate && (
-                  <div
-                      onClick={() => {
-                          userExitedFsRef.current = false;
-                          requestAppFullscreen();
-                          setShowFullscreenGate(false);
-                      }}
-                      className="fixed inset-0 z-[200] bg-black/70 backdrop-blur-xl flex items-center justify-center p-4 cursor-pointer animate-in"
-                  >
-                      <div className="mac-panel max-w-md w-full p-7 text-center flex flex-col items-center gap-4 border border-white/20">
-                          <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-[#0A84FF] via-indigo-500 to-cyan-400 flex items-center justify-center shadow-[0_0_35px_rgba(10,132,255,0.55)] border border-white/30">
-                              <Maximize size={30} className="text-white"/>
+                  <div className="fixed inset-0 z-[200] bg-black flex flex-col items-center justify-center p-6 select-none overflow-hidden">
+                      <div className="max-w-sm w-full flex flex-col items-center text-center gap-7">
+                          <div className="w-14 h-14 rounded-2xl border border-white/15 bg-white/[0.03] flex items-center justify-center text-white/90">
+                              <Maximize size={22}/>
                           </div>
-                          <div>
-                              <span className="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-widest bg-[#0A84FF]/20 text-[#64D2FF] border border-[#0A84FF]/40 mb-2">
-                                  {t.fsGate.badge}
-                              </span>
-                              <h2 className="text-xl font-bold text-white tracking-tight">{t.fsGate.title}</h2>
-                              <p className="text-xs text-gray-400 mt-1.5 leading-relaxed">{t.fsGate.subtitle}</p>
+                          <div className="space-y-1.5">
+                              <p className="text-[10px] font-semibold tracking-[0.28em] text-neutral-500 uppercase">{t.fsGate.badge}</p>
+                              <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-white">
+                                  TRACK <span className="font-light text-neutral-400">DESIGNER 2D</span>
+                              </h1>
+                              <p className="text-xs text-neutral-500 pt-1">{t.fsGate.subtitle}</p>
                           </div>
-                          <button
-                              type="button"
-                              onClick={(e) => {
-                                  e.stopPropagation();
-                                  userExitedFsRef.current = false;
-                                  requestAppFullscreen();
-                                  setShowFullscreenGate(false);
-                              }}
-                              className="mac-btn-primary w-full py-3.5 px-6 text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-2 active:scale-95"
-                          >
-                              <Maximize size={16}/> {t.fsGate.cta}
-                          </button>
-                          <div className="text-[11px] text-gray-400 font-medium">{t.fsGate.hint}</div>
-                          <button
-                              type="button"
-                              onClick={(e) => {
-                                  e.stopPropagation();
-                                  userExitedFsRef.current = true;
-                                  setShowFullscreenGate(false);
-                              }}
-                              className="text-[11px] text-gray-500 hover:text-gray-300 underline underline-offset-2 transition-colors mt-1"
-                          >
-                              {t.fsGate.skip}
-                          </button>
+                          <div className="w-full flex flex-col items-center gap-3 pt-1">
+                              <button
+                                  type="button"
+                                  onClick={() => enterApplicationInFullscreen(true)}
+                                  className="w-full py-3.5 px-6 rounded-full bg-white text-black hover:bg-neutral-200 font-bold text-xs tracking-widest transition cursor-pointer"
+                              >
+                                  {t.fsGate.cta}
+                              </button>
+                              <button
+                                  type="button"
+                                  onClick={() => enterApplicationInFullscreen(false)}
+                                  className="text-[11px] font-medium text-neutral-600 hover:text-neutral-300 transition cursor-pointer"
+                              >
+                                  {t.fsGate.skip}
+                              </button>
+                          </div>
                       </div>
                   </div>
               )}
