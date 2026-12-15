@@ -3817,7 +3817,20 @@
           const pieces = history[historyStep]; 
           
           const [isFullScreen, setIsFullScreen] = useState(false); 
-          const [showFullscreenGate, setShowFullscreenGate] = useState(true);
+          const [showFullscreenGate, setShowFullscreenGate] = useState(() => {
+              try {
+                  const params = new URLSearchParams(window.location.search);
+                  const skipFlag = params.get('skipIntro') === '1' ||
+                                   params.get('autostart') === '1' ||
+                                   params.get('mode') === 'editor' ||
+                                   sessionStorage.getItem('slot_skip_intro') === '1';
+                  if (skipFlag) {
+                      sessionStorage.removeItem('slot_skip_intro');
+                      return false;
+                  }
+              } catch (e) {}
+              return true;
+          });
 
           const enterApplicationInFullscreen = async (requestFsAndLock = true) => {
               if (requestFsAndLock) {
@@ -3848,6 +3861,25 @@
                   if (active) setShowFullscreenGate(false);
                   setTimeout(() => setWindowSize({ w: window.innerWidth, h: window.innerHeight }), 60);
               };
+
+              // Si venimos directos desde 3D sin intro, activar fullscreen automáticamente y respaldar en el primer toque
+              if (!showFullscreenGate) {
+                  const tryAutoFs = () => {
+                      const docEl = document.documentElement;
+                      if (!document.fullscreenElement && !document.webkitFullscreenElement) {
+                          const req = docEl.requestFullscreen || docEl.webkitRequestFullscreen || docEl.mozRequestFullScreen || docEl.msRequestFullscreen;
+                          if (req) req.call(docEl).catch(() => {});
+                      }
+                      try {
+                          if (screen.orientation && typeof screen.orientation.lock === 'function') {
+                              screen.orientation.lock('landscape').catch(() => {});
+                          }
+                      } catch (e) {}
+                  };
+                  tryAutoFs();
+                  window.addEventListener('pointerdown', tryAutoFs, { once: true, passive: true });
+                  window.addEventListener('keydown', tryAutoFs, { once: true, passive: true });
+              }
 
               document.addEventListener('fullscreenchange', handleFsChange);
               document.addEventListener('webkitfullscreenchange', handleFsChange);
@@ -5332,6 +5364,9 @@
                   isRallyLoop: hasRotonda && !isDigital,
                   maxCars: (hasRotonda && !isDigital) ? 1 : (isDigital ? 8 : 2),
                   forceFullscreen: true,
+                  skipIntro: true,
+                  autoStart: true,
+                  directToApp: true,
                   centerCircuit: true,
                   circuitCenter: { x: 0, y: 0 },
                   brandColors: bColors, 
@@ -5345,10 +5380,13 @@
           };
 
           const launchExternalModuleFullscreen = async (targetUrl, payload) => {
-              localStorage.setItem('slot_circuit_transfer', JSON.stringify(payload));
+              // Guardamos en la clave compartida y también en la específica de cada módulo para evitar cruces
+              const serialized = JSON.stringify(payload);
+              localStorage.setItem('slot_circuit_transfer', serialized);
               try {
-                  sessionStorage.setItem('slot_circuit_transfer', JSON.stringify(payload));
+                  sessionStorage.setItem('slot_circuit_transfer', serialized);
                   sessionStorage.setItem('slot_force_fullscreen', '1');
+                  sessionStorage.setItem('slot_skip_intro', '1');
               } catch (e) {}
 
               try {
@@ -5368,7 +5406,7 @@
               } catch (e) {}
 
               const sep = targetUrl.includes('?') ? '&' : '?';
-              window.location.href = `${targetUrl}${sep}fullscreen=1&center=1`;
+              window.location.assign(`${targetUrl}${sep}fullscreen=1&center=1&skipIntro=1&autostart=1&mode=app`);
           };
 
           const goToSimulation = async () => {
@@ -5395,7 +5433,7 @@
               }
               
               try {
-                  const payload = getCircuitDataPayload(piecesToSend, true);
+                  const payload = { ...getCircuitDataPayload(piecesToSend, true), targetModule: '3d' };
                   await launchExternalModuleFullscreen('3d.html', payload);
               } catch (e) { alert(t.alerts.sim); }
           };
@@ -5403,9 +5441,10 @@
           const goToMulti = async () => {
               if (pieces.length === 0) { alert(t.alerts.pieces); return; }
               
-              // Multi-lane sí envía todas las piezas (sin filtrar)
+              // Multi-lane sí envía todas las piezas (sin filtrar) directamente a multi.html
               try {
-                  const payload = getCircuitDataPayload(pieces, true);
+                  const payload = { ...getCircuitDataPayload(pieces, true), targetModule: 'multi' };
+                  localStorage.setItem('slot_multi_transfer', JSON.stringify(payload));
                   await launchExternalModuleFullscreen('multi.html', payload);
               } catch (e) { alert(t.alerts.sim); }
           };
@@ -5417,7 +5456,8 @@
           const goTo3DGame = async () => {
               if (pieces.length === 0) { alert(t.alerts.emptyGame); return; }
               try {
-                  const payload = getCircuitDataPayload(pieces, false);
+                  const payload = { ...getCircuitDataPayload(pieces, false), targetModule: 'game3d' };
+                  localStorage.setItem('slot_3dgame_transfer', JSON.stringify(payload));
                   await launchExternalModuleFullscreen('slot-3d-game.html', payload);
               } catch (e) { alert(t.alerts.sim); }
           };
@@ -5808,6 +5848,86 @@
                                       )})}
                                   </div>
                               )}
+                          </div>
+                      </div>
+                  </div>
+              )}
+
+              {showGarageModal && (
+                  <div className="fixed inset-0 z-[120] bg-black/80 backdrop-blur-xl flex items-center justify-center p-3 md:p-5 animate-in" onClick={() => setShowGarageModal(false)}>
+                      <div className="mac-panel w-[96vw] max-w-[1460px] h-[78dvh] max-h-[700px] flex flex-col overflow-hidden relative" onClick={e => e.stopPropagation()}>
+                          <div className="px-5 py-3 border-b border-white/10 bg-white/[0.03] flex flex-wrap items-center justify-between gap-3 shrink-0">
+                              <div className="flex items-center gap-3">
+                                  <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#0A84FF] to-[#5E5CE6] flex items-center justify-center shadow-lg border border-white/20">
+                                      <Settings size={18} className="text-white"/>
+                                  </div>
+                                  <div>
+                                      <h2 className="text-base md:text-lg font-bold text-white tracking-tight leading-none">{t.actions.game2d}</h2>
+                                      <p className="text-[11px] text-gray-400 mt-0.5">Configuración mecánica y electrónica por coche</p>
+                                  </div>
+                              </div>
+                              <div className="flex items-center gap-2.5 flex-wrap">
+                                  <div className="flex items-center gap-1 bg-black/50 p-1 rounded-xl border border-white/10">
+                                      {[1,2,3,4,5,6,7,8].map(id => (
+                                          <button
+                                              key={id}
+                                              onClick={() => setSelectedCarId(id)}
+                                              className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all ${selectedCarId === id ? 'bg-[#0A84FF] text-white shadow-sm' : 'text-gray-400 hover:text-white hover:bg-white/10'}`}
+                                          >
+                                              C{id}
+                                          </button>
+                                      ))}
+                                  </div>
+                                  <div className="flex items-center gap-2 bg-black/50 border border-white/15 rounded-xl px-3 py-1.5">
+                                      <User size={14} className="text-[#0A84FF]"/>
+                                      <input
+                                          type="text"
+                                          value={carSetups[selectedCarId]?.name || ''}
+                                          onChange={(e) => handleUpdateConfig('name', e.target.value.toUpperCase())}
+                                          className="bg-transparent border-none text-white text-xs font-bold w-28 outline-none uppercase"
+                                          placeholder={`PILOTO ${selectedCarId}`}
+                                          maxLength="15"
+                                      />
+                                  </div>
+                                  <button
+                                      onClick={(e) => {
+                                          localStorage.setItem('slot_car_setups', JSON.stringify(carSetups));
+                                          const btn = e.currentTarget;
+                                          const orig = btn.innerHTML;
+                                          btn.innerHTML = '✓ GUARDADO';
+                                          setTimeout(() => { btn.innerHTML = orig; }, 1600);
+                                      }}
+                                      className="mac-btn-primary px-4 py-2 text-xs font-bold flex items-center gap-1.5 active:scale-95"
+                                  >
+                                      <Save size={14}/> {t.tools.save}
+                                  </button>
+                                  <button onClick={() => setShowGarageModal(false)} className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-gray-300 hover:text-white flex items-center justify-center transition"><X size={16}/></button>
+                              </div>
+                          </div>
+
+                          <div className="flex-1 p-3.5 md:p-4 bg-[#161618]/75 overflow-y-auto lg:overflow-hidden flex flex-col min-h-0">
+                              <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 flex-1 min-h-0">
+                                  <div className="lg:col-span-3 mac-card overflow-hidden flex flex-col min-h-[220px] lg:min-h-0">
+                                      <MotorShowcase selectedCarId={selectedCarId} currentConfig={carSetups[selectedCarId]} onUpdate={handleUpdateConfig} t={t} />
+                                  </div>
+                                  <div className="lg:col-span-3 mac-card overflow-hidden flex flex-col min-h-[220px] lg:min-h-0">
+                                      <TireShowcase selectedCarId={selectedCarId} currentConfig={carSetups[selectedCarId]} onUpdate={handleUpdateConfig} t={t} />
+                                  </div>
+                                  <div className="lg:col-span-6 grid grid-cols-1 sm:grid-cols-2 grid-rows-2 gap-3.5 min-h-0">
+                                      <div className="mac-card overflow-hidden flex flex-col min-h-[190px] lg:min-h-0">
+                                          <GearShowcase selectedCarId={selectedCarId} currentConfig={carSetups[selectedCarId]} onUpdate={handleUpdateConfig} t={t} />
+                                      </div>
+                                      <div className="mac-card overflow-hidden flex flex-col min-h-[190px] lg:min-h-0">
+                                          <PinionShowcase selectedCarId={selectedCarId} currentConfig={carSetups[selectedCarId]} onUpdate={handleUpdateConfig} t={t} />
+                                      </div>
+                                      <div className="mac-card overflow-hidden flex flex-col min-h-[190px] lg:min-h-0">
+                                          <WeightShowcase selectedCarId={selectedCarId} currentConfig={carSetups[selectedCarId]} onUpdate={handleUpdateConfig} t={t} />
+                                      </div>
+                                      <div className="mac-card overflow-hidden flex flex-col min-h-[190px] lg:min-h-0">
+                                          <VoltageShowcase voltage={trackVoltage} setVoltage={setTrackVoltage} t={t} />
+                                      </div>
+                                  </div>
+                              </div>
                           </div>
                       </div>
                   </div>
