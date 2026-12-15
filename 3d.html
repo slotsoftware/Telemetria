@@ -157,7 +157,7 @@
 </head>
 <body>
     <!-- ==================== PÁGINA PREVIA ULTRA MINIMALISTA (FONDO NEGRO PURO · MODO HORIZONTAL + FULLSCREEN) ==================== -->
-    <div id="preAppLandscapeGate" class="fixed inset-0 z-[10000] bg-black flex flex-col items-center justify-center p-6 select-none overflow-hidden">
+    <div id="preAppLandscapeGate" onclick="enterApplicationInLandscape(true)" class="fixed inset-0 z-[10000] bg-black flex flex-col items-center justify-center p-6 select-none overflow-hidden cursor-pointer">
         <div class="max-w-sm w-full flex flex-col items-center text-center gap-7">
             <!-- Cuadro con móvil minimalista animado hacia la posición de la pantalla -->
             <div class="w-16 h-16 rounded-2xl border border-white/15 bg-white/[0.04] shadow-[inset_0_1px_0_rgba(255,255,255,0.12)] flex items-center justify-center text-white/95 relative overflow-hidden">
@@ -195,13 +195,12 @@
 
             <!-- Acción principal minimalista estilo Apple -->
             <div class="w-full flex flex-col items-center gap-3 pt-1">
-                <button type="button" onclick="enterApplicationInLandscape(true)" class="w-full py-3.5 px-6 rounded-full bg-white text-black hover:bg-neutral-200 font-bold text-xs tracking-widest uppercase transition cursor-pointer">
-                    ENTRAR
+                <button type="button" onclick="event.stopPropagation(); enterApplicationInLandscape(true)" class="w-full py-3.5 px-6 rounded-full bg-white text-black hover:bg-neutral-200 font-bold text-xs tracking-widest uppercase transition cursor-pointer">
+                    ENTRAR EN PANTALLA COMPLETA
                 </button>
-
-                <button type="button" onclick="enterApplicationInLandscape(false)" class="text-[11px] font-medium text-neutral-600 hover:text-neutral-300 transition cursor-pointer">
-                    Continuar en ventana
-                </button>
+                <p class="text-[11px] font-medium text-neutral-500">
+                    Toca en cualquier parte para abrir en pantalla completa
+                </p>
             </div>
         </div>
     </div>
@@ -231,6 +230,8 @@
         window.addEventListener('resize', syncPhoneIconDirection);
 
         let appWakeLock = null;
+        window.__userExitedFullscreen = false;
+
         async function requestAppWakeLock() {
             if ('wakeLock' in navigator && !appWakeLock) {
                 try {
@@ -240,23 +241,39 @@
             }
         }
 
+        function isCurrentlyFullscreen() {
+            return !!(
+                document.fullscreenElement ||
+                document.webkitFullscreenElement ||
+                document.mozFullScreenElement ||
+                document.msFullscreenElement
+            );
+        }
+
+        async function forceOpenFullscreen() {
+            if (window.__userExitedFullscreen || isCurrentlyFullscreen()) return true;
+            try {
+                const docEl = document.documentElement;
+                const req = docEl.requestFullscreen || docEl.webkitRequestFullscreen || docEl.mozRequestFullScreen || docEl.msRequestFullscreen;
+                if (req) {
+                    const res = req.call(docEl);
+                    if (res && typeof res.then === 'function') await res;
+                }
+            } catch (e) {}
+            try {
+                if (screen.orientation && typeof screen.orientation.lock === 'function') {
+                    await screen.orientation.lock('landscape');
+                }
+            } catch (e) {}
+            requestAppWakeLock();
+            return isCurrentlyFullscreen();
+        }
+
         async function enterApplicationInLandscape(requestFullscreenAndLock = true) {
+            window.__userExitedFullscreen = false;
             const gate = document.getElementById('preAppLandscapeGate');
             if (requestFullscreenAndLock) {
-                try {
-                    const docEl = document.documentElement;
-                    if (!document.fullscreenElement && !document.webkitFullscreenElement) {
-                        if (docEl.requestFullscreen) await docEl.requestFullscreen();
-                        else if (docEl.webkitRequestFullscreen) await docEl.webkitRequestFullscreen();
-                        else if (docEl.mozRequestFullScreen) await docEl.mozRequestFullScreen();
-                        else if (docEl.msRequestFullscreen) await docEl.msRequestFullscreen();
-                    }
-                } catch (e) {}
-                try {
-                    if (screen.orientation && typeof screen.orientation.lock === 'function') {
-                        await screen.orientation.lock('landscape');
-                    }
-                } catch (e) {}
+                await forceOpenFullscreen();
             }
             if (gate) {
                 gate.classList.add('hidden');
@@ -264,6 +281,49 @@
             }
             requestAppWakeLock();
         }
+
+        // Forzar pantalla completa al abrir (inmediato si el navegador lo permite y en el primer gesto del usuario)
+        (function setupAlwaysFullscreenOnOpen() {
+            const tryAutoFs = () => {
+                if (window.__userExitedFullscreen) return;
+                forceOpenFullscreen().then((active) => {
+                    if (active) {
+                        const gate = document.getElementById('preAppLandscapeGate');
+                        if (gate) {
+                            gate.classList.add('hidden');
+                            gate.classList.remove('flex');
+                        }
+                        cleanupListeners();
+                    }
+                });
+            };
+
+            const onFirstGesture = () => {
+                if (window.__userExitedFullscreen) {
+                    cleanupListeners();
+                    return;
+                }
+                forceOpenFullscreen().then((active) => {
+                    if (active) cleanupListeners();
+                });
+            };
+
+            const cleanupListeners = () => {
+                window.removeEventListener('click', onFirstGesture, true);
+                window.removeEventListener('touchend', onFirstGesture, true);
+                window.removeEventListener('keydown', onFirstGesture, true);
+            };
+
+            window.addEventListener('click', onFirstGesture, true);
+            window.addEventListener('touchend', onFirstGesture, true);
+            window.addEventListener('keydown', onFirstGesture, true);
+
+            if (document.readyState === 'complete' || document.readyState === 'interactive') {
+                tryAutoFs();
+            } else {
+                window.addEventListener('DOMContentLoaded', tryAutoFs, { once: true });
+            }
+        })();
 
         // Si se carga desde el Diseñador 2D o dentro del visor integrado, saltar la intro automáticamente
         (function handleAutoSkipIntro() {
@@ -274,10 +334,11 @@
                 return;
             }
             const params = new URLSearchParams(window.location.search);
-            if (params.get('skipIntro') === '1' || sessionStorage.getItem('slot_skip_intro_3d') === '1') {
+            if (params.get('skipIntro') === '1' || params.get('fullscreen') === '1' || sessionStorage.getItem('slot_skip_intro_3d') === '1') {
                 sessionStorage.removeItem('slot_skip_intro_3d');
                 const gate = document.getElementById('preAppLandscapeGate');
                 if (gate) { gate.classList.add('hidden'); gate.classList.remove('flex'); }
+                forceOpenFullscreen();
             }
         })();
 
@@ -3379,8 +3440,10 @@
 
             const toggleFullscreen = () => {
                 if (!getFullscreenElement()) {
+                    window.__userExitedFullscreen = false;
                     requestAppFullscreen().catch(() => {});
                 } else {
+                    window.__userExitedFullscreen = true;
                     exitAppFullscreen().catch(() => {});
                 }
             };
