@@ -265,22 +265,6 @@
             requestAppWakeLock();
         }
 
-        // Si se carga desde el Diseñador 2D o dentro del visor integrado, saltar la intro automáticamente
-        (function handleAutoSkipIntro() {
-            if (window.self !== window.top) {
-                const gate = document.getElementById('preAppLandscapeGate');
-                if (gate) { gate.classList.add('hidden'); gate.classList.remove('flex'); }
-                try { window.parent.postMessage({ type: 'SLOT_RETURN_TO_3D' }, '*'); } catch (e) {}
-                return;
-            }
-            const params = new URLSearchParams(window.location.search);
-            if (params.get('skipIntro') === '1' || sessionStorage.getItem('slot_skip_intro_3d') === '1') {
-                sessionStorage.removeItem('slot_skip_intro_3d');
-                const gate = document.getElementById('preAppLandscapeGate');
-                if (gate) { gate.classList.add('hidden'); gate.classList.remove('flex'); }
-            }
-        })();
-
         window.onerror = function(msg, url, line, col, error) {
             const ls = document.getElementById('loading-screen'); const ed = document.getElementById('error-msg');
             if(ls && ed) { ls.style.zIndex="20000"; ls.style.display="flex"; ls.style.opacity="1"; ed.style.display="block"; ed.innerHTML=`<strong>Error Detectado:</strong><br>${msg}<br><small>Línea: ${line}</small>`; }
@@ -2212,163 +2196,17 @@
             ); 
         });
 
-        /* --- VISOR INTEGRADO EN PANTALLA COMPLETA PARA CIRCUITOS.HTML (SIN INTRO) --- */
-        const Designer2DOverlay = memo(({ onClose, onCircuitTransfer }) => {
-            const iframeRef = useRef(null);
-
-            useEffect(() => {
-                // Mantener/forzar pantalla completa y orientación horizontal al abrir 2D
-                if (!getFullscreenElement()) {
-                    requestAppFullscreen().catch(() => {});
-                }
-
-                const handleMessage = (ev) => {
-                    if (ev.data && ev.data.type === 'SLOT_RETURN_TO_3D') {
-                        onCircuitTransfer();
-                    }
-                };
-                window.addEventListener('message', handleMessage);
-
-                // Detectar al instante cuando circuitos.html transfiere un circuito hacia 3D
-                const transferCheck = setInterval(() => {
-                    if (localStorage.getItem('slot_circuit_transfer')) {
-                        onCircuitTransfer();
-                    }
-                }, 300);
-
-                return () => {
-                    window.removeEventListener('message', handleMessage);
-                    clearInterval(transferCheck);
-                };
-            }, [onCircuitTransfer]);
-
-            // Saltar automáticamente cualquier pantalla de intro/bienvenida de circuitos.html
-            const bypass2DIntro = () => {
-                const iframe = iframeRef.current;
-                if (!iframe) return;
-                try {
-                    const win = iframe.contentWindow;
-                    const doc = iframe.contentDocument || (win && win.document);
-                    if (!doc || !win) return;
-
-                    // Si circuitos.html navegó de vuelta al visor 3D dentro del iframe
-                    const href = (win.location && win.location.href) ? win.location.href.toLowerCase() : '';
-                    if ((doc.title && doc.title.toLowerCase().includes('3d player')) || (href && !href.includes('circuitos.html') && href.includes('index.html'))) {
-                        onCircuitTransfer();
-                        return;
-                    }
-
-                    // 1. Invocar funciones conocidas de salto de intro sin romper el fullscreen activo del padre
-                    if (typeof win.enterApplicationInLandscape === 'function') {
-                        try { win.enterApplicationInLandscape(false); } catch (e) {}
-                    }
-                    ['skipIntro', 'closeIntro', 'startApp', 'enterApp'].forEach(fnName => {
-                        if (typeof win[fnName] === 'function') {
-                            try { win[fnName](); } catch (e) {}
-                        }
-                    });
-
-                    // 2. Ocultar contenedores habituales de intro / splash / bloqueo de orientación
-                    const knownIntroIds = [
-                        'preAppLandscapeGate', 'intro-screen', 'introScreen', 'intro-overlay', 'introOverlay',
-                        'intro', 'splash-screen', 'splashScreen', 'splash', 'welcome-screen', 'welcomeScreen',
-                        'welcome-overlay', 'start-screen', 'startScreen', 'landscape-gate', 'orientation-warning',
-                        'landing-page', 'landing', 'portada', 'home-intro'
-                    ];
-                    knownIntroIds.forEach(id => {
-                        const el = doc.getElementById(id);
-                        if (el) {
-                            el.style.setProperty('display', 'none', 'important');
-                            el.style.setProperty('visibility', 'hidden', 'important');
-                            el.style.setProperty('pointer-events', 'none', 'important');
-                        }
-                    });
-
-                    const enterBtnRegex = /^(ENTRAR|EMPEZAR|INICIAR|ACCEDER|CONTINUAR|IR AL DISEÑADOR|DISEÑADOR|CREAR CIRCUITO|START|ENTER|BEGIN|SKIP|SALTAR|ABRIR|CONTINUE)/i;
-
-                    // 3. Si aún no se montó el canvas del editor 2D, pulsar el botón principal de entrada de la intro
-                    if (!doc.querySelector('canvas')) {
-                        const allBtns = Array.from(doc.querySelectorAll('button, a'));
-                        const startBtn = allBtns.find(b => enterBtnRegex.test((b.textContent || '').trim()));
-                        if (startBtn && !startBtn.dataset.autoClicked) {
-                            startBtn.dataset.autoClicked = '1';
-                            try { startBtn.click(); } catch (e) {}
-                        }
-                    }
-
-                    // 4. Ocultar cualquier overlay fixed a pantalla completa que tape el editor (sin tocar el canvas)
-                    const vw = win.innerWidth || window.innerWidth;
-                    const vh = win.innerHeight || window.innerHeight;
-                    const candidates = Array.from(doc.querySelectorAll('body > div, body > section, #root > div'));
-                    candidates.forEach(el => {
-                        if (!el || el.id === 'root' || el.id === 'app') return;
-                        if (el.querySelector('canvas')) return;
-                        const style = win.getComputedStyle(el);
-                        if (style.display === 'none' || style.visibility === 'hidden') return;
-                        const rect = el.getBoundingClientRect();
-                        const coversScreen = rect.width >= vw * 0.85 && rect.height >= vh * 0.85;
-                        const z = parseInt(style.zIndex, 10) || 0;
-                        const idCls = `${el.id || ''} ${typeof el.className === 'string' ? el.className : ''}`.toLowerCase();
-                        const looksLikeIntroAttr = /(intro|splash|gate|welcome|portada|cover|landing|start-screen|preapp|orient)/.test(idCls);
-
-                        if (style.position === 'fixed' && coversScreen && (z >= 50 || looksLikeIntroAttr)) {
-                            const btns = Array.from(el.querySelectorAll('button, a'));
-                            const enterBtn = btns.find(b => enterBtnRegex.test((b.textContent || '').trim()));
-                            if (enterBtn && !enterBtn.dataset.autoClicked) {
-                                enterBtn.dataset.autoClicked = '1';
-                                try { enterBtn.click(); } catch (e) {}
-                            }
-                            if (looksLikeIntroAttr || enterBtn) {
-                                el.style.setProperty('display', 'none', 'important');
-                            }
-                        }
-                    });
-                } catch (e) {
-                    // Fallback seguro si el entorno restringe acceso al DOM del iframe
-                }
-            };
-
-            const handleIframeLoad = () => {
-                bypass2DIntro();
-                setTimeout(bypass2DIntro, 150);
-                setTimeout(bypass2DIntro, 500);
-                setTimeout(bypass2DIntro, 1000);
-            };
-
-            return (
-                <div className="fixed inset-0 z-[15000] w-screen h-[100dvh] bg-[#0d1117] overflow-hidden">
-                    <iframe
-                        ref={iframeRef}
-                        src="circuitos.html?skipIntro=1&fullscreen=1&mode=app"
-                        title="Track Designer 2D"
-                        onLoad={handleIframeLoad}
-                        allow="fullscreen; camera; microphone; autoplay"
-                        allowFullScreen
-                        className="w-full h-full border-0 block"
-                    />
-                    <button
-                        type="button"
-                        onClick={onClose}
-                        className="fixed bottom-4 right-4 z-[15001] mac-pill px-4 py-2 text-xs font-bold text-white hover:bg-[#0a84ff] transition-all flex items-center gap-2 shadow-2xl cursor-pointer"
-                        title="Volver al Visor 3D"
-                    >
-                        <X size={14} /> 3D PLAYER
-                    </button>
-                </div>
-            );
-        });
-
         const WeightShowcase = memo(({ selectedCarId, currentConfig, onUpdate }) => {
             if (!currentConfig) return null;
             const { t } = useTranslation();
             const [isExpanded, setIsExpanded] = useState(false);
-
+            
             const defaultWeights = { body: 24.5, chassis: 16.2, trans: 12.8, wheels: 8.4, cockpit: 2.1 };
             const currentWeights = currentConfig.weights || defaultWeights;
             const totalWeight = Object.values(currentWeights).reduce((a, b) => a + (parseFloat(b) || 0), 0);
 
             const weightLabels = { body: "CARROCERÍA", chassis: "CHASIS 3D", trans: "EJES/TRANS", wheels: "LLANTAS", cockpit: "COCKPIT" };
-
+            
             const handleWeightChange = (id, value) => {
                 const newWeights = { ...currentWeights, [id]: parseFloat(value) || 0 };
                 onUpdate('weights', newWeights);
@@ -2394,7 +2232,7 @@
                             <Scale className="text-[#0a84ff]" size={14} /> 
                             <h2 className="text-[10px] font-bold text-white tracking-wider uppercase">{t('digitalScale')}</h2> 
                         </div>
-                        <div className="flex items-center gap-2">
+                        <div className="flex items-center gap-1.5">
                             <span className="text-[9px] text-gray-300 font-mono">C{selectedCarId}</span>
                             <button onClick={(e) => { e.stopPropagation(); setIsExpanded(!isExpanded); }} className={`p-1 rounded-md transition-colors ${isExpanded ? 'bg-[#ff453a] text-white' : 'bg-white/10 hover:bg-[#0a84ff] text-gray-300 hover:text-white'}`} title="Zoom">
                                 {isExpanded ? <Minimize size={11} /> : <Maximize size={11} />}
@@ -2405,9 +2243,9 @@
                         <div className="flex-1 flex flex-col justify-between pr-1 border-r border-white/10">
                             {Object.entries(weightLabels).map(([id, label], i) => (
                                 <div key={i} className="flex items-center justify-between group/row">
-                                    <span className="text-[7px] text-gray-300 font-bold uppercase tracking-tighter group-hover/row:text-white transition-colors">{label}</span>
+                                    <span className="text-[7px] text-gray-300 font-bold uppercase tracking-tighter">{label}</span>
                                     <div className="flex items-center gap-0.5">
-                                        <button onClick={(e) => { e.stopPropagation(); adjustWeight(id, -0.5); }} className="w-4 h-4 flex items-center justify-center bg-white/10 hover:bg-white/25 text-white rounded transition-all active:scale-90"><Minus size={10}/></button>
+                                        <button onClick={(e) => { e.stopPropagation(); adjustWeight(id, -0.5); }} className="w-4 h-4 flex items-center justify-center bg-white/10 hover:bg-[#0a84ff] text-white rounded transition-all active:scale-90"><Minus size={10}/></button>
                                         <input 
                                             type="number"
                                             step="0.1"
@@ -2417,7 +2255,7 @@
                                             onClick={(e) => e.stopPropagation()}
                                             className="w-7 bg-transparent border-none text-center text-[9px] font-mono text-[#30d158] outline-none px-0 hide-scrollbar transition-colors"
                                         />
-                                        <button onClick={(e) => { e.stopPropagation(); adjustWeight(id, 0.5); }} className="w-4 h-4 flex items-center justify-center bg-white/10 hover:bg-white/25 text-white rounded transition-all active:scale-90"><Plus size={10}/></button>
+                                        <button onClick={(e) => { e.stopPropagation(); adjustWeight(id, 0.5); }} className="w-4 h-4 flex items-center justify-center bg-white/10 hover:bg-[#0a84ff] text-white rounded transition-all active:scale-90"><Plus size={10}/></button>
                                     </div>
                                 </div>
                             ))}
@@ -2430,12 +2268,12 @@
                                     <span className="absolute -bottom-1.5 -right-1 text-[8px] font-bold text-[#30d158]">g</span>
                                 </div>
                             </div>
-                            <div className="w-full flex items-end gap-[2px] h-10 mt-2 opacity-80">
+                            <div className="w-full flex items-end gap-[2px] h-10 mt-2 opacity-85">
                                 {Object.entries(weightLabels).map(([id, label], i) => {
                                     const val = parseFloat(currentWeights[id]) || 0;
                                     return (
-                                        <div key={i} className="flex-1 bg-white/10 rounded-sm relative group/bar hover:bg-white/20 transition-colors" title={`${label}: ${val}g`}>
-                                            <div className="absolute bottom-0 w-full bg-[#30d158] rounded-sm transition-all duration-500" style={{height: `${Math.min(100, (val / 30) * 100)}%`}}></div>
+                                        <div key={i} className="flex-1 bg-white/10 rounded-sm relative group/bar" title={`${label}: ${val}g`}>
+                                            <div className="absolute bottom-0 w-full bg-[#0a84ff] rounded-sm transition-all duration-500" style={{height: `${Math.min(100, (val / 30) * 100)}%`}}></div>
                                         </div>
                                     )
                                 })}
@@ -2459,7 +2297,7 @@
                         {renderContent(false)}
                     </div>
                 </div>
-            );
+            ); 
         });
 
         /* --- COMPONENTE KRONO CAM LITE (INTEGRADO, SIN IFRAME) --- */
@@ -2474,12 +2312,12 @@
             const [threshold, setThreshold] = useState(20);
             const [laps, setLaps] = useState({ count: 0, last: 0, best: Infinity });
             const [roi, setRoi] = useState({ x: 25, y: 25, w: 50, h: 50 });
-
+            
             const videoRef = useRef(null);
             const canvasRef = useRef(null);
             const roiElementRef = useRef(null);
             const briDisplayRef = useRef(null);
-
+            
             const isCamActiveRef = useRef(false);
             const streamRef = useRef(null);
             const animFrameRef = useRef(null);
@@ -3048,7 +2886,7 @@
         });
 
         /* --- 3. VISOR 3D (CORE LOGIC) --- */
-        const Telemetry3DViewer = ({ circuitData, carSettings, customCarAssets, onCarAssetUpdate, onClose, onOpen2D }) => {
+        const Telemetry3DViewer = ({ circuitData, carSettings, customCarAssets, onCarAssetUpdate, onClose }) => {
             const { t, lang, handleLangChange } = useTranslation();
             const containerRef = useRef(null);
             const [paused, setPaused] = useState(false); 
@@ -4288,8 +4126,6 @@
                     let masterPieces = [];
                     let detectedLanes = 2;
                     let hasGroups = false;
-                    let isDisposed = false;
-                    const forestDisposables = [];
 
                     if (Array.isArray(circuitData.lanes) && Array.isArray(circuitData.lanes[0])) {
                         masterPieces = circuitData.lanes[0];
@@ -6093,6 +5929,7 @@
                         };
                         
                         pitPieces.forEach(pitPiece => {
+                            // Colocar la señal en el centro de cada pista paralela de boxes
                             const midD = pitPiece.distStart + (pitPiece.distEnd - pitPiece.distStart) / 2;
                             const p1 = getPosAt(rails.pit, midD);
                             const p2 = getPosAt(rails.pit, midD + 1);
@@ -6100,28 +5937,32 @@
                             if (p1 && p2) {
                                 const tangent = new THREE.Vector3().subVectors(p2, p1).normalize();
                                 
+                                // Crear un lienzo para dibujar la textura de FUEL y WiFi
                                 const fuelCanvas = document.createElement('canvas');
                                 fuelCanvas.width = 128;
                                 fuelCanvas.height = 256;
                                 const fuelCtx = fuelCanvas.getContext('2d');
                                 
+                                // Sombra ligera para que destaque sobre el asfalto oscuro
                                 fuelCtx.shadowColor = 'rgba(0,0,0,0.8)';
                                 fuelCtx.shadowBlur = 4;
                                 fuelCtx.shadowOffsetX = 2;
                                 fuelCtx.shadowOffsetY = 2;
                                 
-                                fuelCtx.strokeStyle = '#facc15';
+                                fuelCtx.strokeStyle = '#facc15'; // Amarillo Neón/Warning
                                 fuelCtx.fillStyle = '#facc15';
                                 fuelCtx.lineWidth = 10;
                                 fuelCtx.lineCap = 'round';
                                 
                                 const cx = 64;
                                 
-                                fuelCtx.beginPath(); fuelCtx.arc(cx, 90, 8, 0, Math.PI*2); fuelCtx.fill();
-                                fuelCtx.beginPath(); fuelCtx.arc(cx, 90, 25, Math.PI*1.15, Math.PI*1.85); fuelCtx.stroke();
-                                fuelCtx.beginPath(); fuelCtx.arc(cx, 90, 45, Math.PI*1.15, Math.PI*1.85); fuelCtx.stroke();
-                                fuelCtx.beginPath(); fuelCtx.arc(cx, 90, 65, Math.PI*1.15, Math.PI*1.85); fuelCtx.stroke();
+                                // Dibujar Símbolo WiFi
+                                fuelCtx.beginPath(); fuelCtx.arc(cx, 90, 8, 0, Math.PI*2); fuelCtx.fill(); // Punto central
+                                fuelCtx.beginPath(); fuelCtx.arc(cx, 90, 25, Math.PI*1.15, Math.PI*1.85); fuelCtx.stroke(); // Onda 1
+                                fuelCtx.beginPath(); fuelCtx.arc(cx, 90, 45, Math.PI*1.15, Math.PI*1.85); fuelCtx.stroke(); // Onda 2
+                                fuelCtx.beginPath(); fuelCtx.arc(cx, 90, 65, Math.PI*1.15, Math.PI*1.85); fuelCtx.stroke(); // Onda 3
                                 
+                                // Dibujar Texto FUEL
                                 fuelCtx.font = '900 36px "Orbitron", sans-serif';
                                 fuelCtx.textAlign = 'center';
                                 fuelCtx.textBaseline = 'middle';
@@ -6132,24 +5973,27 @@
                                     fuelTex.anisotropy = renderer.capabilities.getMaxAnisotropy();
                                 }
                                 
+                                // Crear el plano (proporción 1:2 para coincidir con el canvas 128x256)
                                 const fuelGeo = new THREE.PlaneGeometry(currentLaneSpacing * 0.9, currentLaneSpacing * 1.8);
                                 const fuelMat = new THREE.MeshBasicMaterial({
                                     map: fuelTex,
                                     transparent: true,
                                     opacity: 0.9,
-                                    depthWrite: false,
+                                    depthWrite: false, // Evitar z-fighting
                                     polygonOffset: true,
                                     polygonOffsetFactor: -4
                                 });
                                 
                                 const fuelMesh = new THREE.Mesh(fuelGeo, fuelMat);
+                                // Levantarla un pelo sobre el raíl para que no parpadee
                                 fuelMesh.position.set(p1.x, p1.y + 0.1, p1.z); 
                                 
+                                // Alinearla a la tangente del carril de boxes
                                 const lookAtPos = p1.clone().add(tangent);
                                 lookAtPos.y = p1.y + 0.1;
                                 fuelMesh.lookAt(lookAtPos);
-                                fuelMesh.rotateX(-Math.PI / 2);
-                                fuelMesh.rotateZ(Math.PI);
+                                fuelMesh.rotateX(-Math.PI / 2); // Tumbarla sobre el asfalto
+                                fuelMesh.rotateZ(Math.PI); // Girar 180 para que apunte a la dirección de la marcha
                                 
                                 trackGroup.add(fuelMesh);
                             }
@@ -6161,22 +6005,24 @@
                         const center = b.getCenter(new THREE.Vector3()); 
                         const size = b.getSize(new THREE.Vector3());
                         
-                        // 1. Elevamos la pista sobre el tablero
+                        // 1. IDÉNTICO A DECO.HTML: Elevamos la pista para que no se hunda
                         trackGroup.position.sub(center); 
                         trackGroup.position.y = 0.8; 
                         
                         // --- TABLERO DINÁMICO ---
+                        // 2. TAMAÑO AJUSTADO: Margen muy reducido para que se ciña exactamente al circuito
                         const boardMargin = 30.0; 
                         const boardW = size.x + boardMargin;
                         const boardD = size.z + boardMargin;
                         
-                        // Tablero con textura verde maqueta bien iluminada
+                        // Tablero con textura verde césped maqueta bien iluminado
                         const boardTopTex = createAsphaltTexture(renderer, '#194522'); 
-                        boardTopTex.repeat.set(boardW / 50, boardD / 50);
+                        boardTopTex.repeat.set(boardW / 50, boardD / 50); // Mayor densidad de grano para que se vea bien
                         const woodTex = createWoodTexture();
                         woodTex.repeat.set(Math.max(boardW, boardD) / 50, 1);
                         
                         const boardGeo = new THREE.BoxGeometry(1, 1, 1); 
+                        // OPTIMIZACIÓN: Material Lambert en lugar de Standard
                         const topMat = new THREE.MeshLambertMaterial({ 
                             map: boardTopTex,
                             color: 0xffffff
@@ -6187,459 +6033,276 @@
                         
                         const boardMesh = new THREE.Mesh(boardGeo, boardMaterials);
                         boardMesh.scale.set(boardW, 2.0, boardD); 
+                        // La tabla se ancla a la escena principal en Y=-0.5, dejando la pista arriba
                         boardMesh.position.set(0, -0.5, 0); 
                         boardMesh.receiveShadow = true;
                         
-                        scene.add(boardMesh);
+                        scene.add(boardMesh); // A la escena, envolviendo el trackGroup
 
-                        // --- GENERADOR DE BOSQUE ULTRA-RÁPIDO (0 IMPACTO EN FPS) ---
+                        // --- GENERADOR DE BOSQUE (ÁRBOLES DE DECORACIÓN) ---
                         const forestGroup = new THREE.Group();
                         forestGroup.name = "FOREST_GROUP";
-                        forestGroup.visible = showTrees;
-                        forestGroup.matrixAutoUpdate = false;
-                        forestGroup.updateMatrix();
+                        forestGroup.visible = showTrees; // Initial state
                         trackGroup.add(forestGroup);
                         forestGroupRef.current = forestGroup;
 
-                        // 1. Rejilla espacial O(1) para colisión con la pista (evita parones al cargar)
-                        const safeMargin = (trackWidth / 2) + 7.5;
-                        const safeDistanceSq = safeMargin * safeMargin;
-                        const edgeCellSize = Math.max(10, Math.ceil(safeMargin));
-                        const edgeGrid = new Map();
-                        const addEdgeToGrid = (px, pz) => {
-                            const cx = Math.floor(px / edgeCellSize);
-                            const cz = Math.floor(pz / edgeCellSize);
-                            const key = `${cx},${cz}`;
-                            let bucket = edgeGrid.get(key);
-                            if (!bucket) { bucket = []; edgeGrid.set(key, bucket); }
-                            bucket.push(px, pz);
-                        };
-
-                        for (let i = 0; i < rails.lanes[0].length; i += 2) {
-                            const pL = rails.lanes[0][i];
-                            const pR = rails.lanes[numLanes - 1][i];
-                            if (pL) addEdgeToGrid(pL.x, pL.z);
-                            if (pR) addEdgeToGrid(pR.x, pR.z);
+                        // 1. Recopilar bordes exactos de la pista para una colisión perfecta
+                        const trackEdges = [];
+                        for(let i=0; i<rails.lanes[0].length; i+=2) { 
+                            let pL = rails.lanes[0][i];
+                            let pR = rails.lanes[numLanes - 1][i];
+                            if (pL) trackEdges.push({ x: pL.x, z: pL.z });
+                            if (pR) trackEdges.push({ x: pR.x, z: pR.z });
                         }
+                        
+                        // FIX: Incluir los puntos de rotondas y cambios de carril en la malla de colisión
+                        // (Antes se ignoraban porque constan como 'null' en el array principal)
                         rails.changes.forEach(change => {
                             if (change.points) {
-                                for (let i = 0; i < change.points.length; i += 2) {
-                                    addEdgeToGrid(change.points[i].x, change.points[i].z);
+                                for(let i=0; i<change.points.length; i+=2) {
+                                    trackEdges.push({ x: change.points[i].x, z: change.points[i].z });
                                 }
                             }
                         });
-
-                        const minX = center.x - boardW / 2 + 5;
-                        const maxX = center.x + boardW / 2 - 5;
-                        const minZ = center.z - boardD / 2 + 5;
-                        const maxZ = center.z + boardD / 2 - 5;
-
+                        
+                        // Margen de seguridad: mitad de la pista + 7.5 uds 
+                        // (Esto garantiza que el hueco interior de la rotonda se considere pista y no nazcan árboles dentro)
+                        const safeMargin = (trackWidth / 2) + 7.5;
+                        const safeDistanceSq = safeMargin * safeMargin;
+                        
                         const isSafe = (tx, tz) => {
-                            if (tx < minX || tx > maxX || tz < minZ || tz > maxZ) return false;
-                            const cx = Math.floor(tx / edgeCellSize);
-                            const cz = Math.floor(tz / edgeCellSize);
-                            for (let dx = -1; dx <= 1; dx++) {
-                                for (let dz = -1; dz <= 1; dz++) {
-                                    const bucket = edgeGrid.get(`${cx + dx},${cz + dz}`);
-                                    if (!bucket) continue;
-                                    for (let k = 0; k < bucket.length; k += 2) {
-                                        const rx = bucket[k] - tx;
-                                        const rz = bucket[k + 1] - tz;
-                                        if ((rx * rx + rz * rz) < safeDistanceSq) return false;
-                                    }
-                                }
+                            // Que el árbol no se salga volando por el borde del tablero de madera (Margen ajustado al nuevo tablero)
+                            if (tx < center.x - boardW/2 + 5 || tx > center.x + boardW/2 - 5) return false;
+                            if (tz < center.z - boardD/2 + 5 || tz > center.z + boardD/2 - 5) return false;
+                            
+                            // Que no colisione con NINGÚN borde de la pista
+                            for(let i=0; i<trackEdges.length; i++) {
+                                const dx = trackEdges[i].x - tx;
+                                const dz = trackEdges[i].z - tz;
+                                if ((dx*dx + dz*dz) < safeDistanceSq) return false;
                             }
                             return true;
                         };
 
-                        // 2. Colocación densa (hasta 350 árboles) con rejilla espacial O(1)
-                        const maxTrees = 350;
+                        // Densidad AUMENTADA: Hasta 350 árboles agrupados en bosques frondosos
+                        const maxTrees = 350; 
                         const validPositions = [];
-                        const minTreeDist = 6.5;
-                        const minTreeDistSq = minTreeDist * minTreeDist;
-                        const treeGrid = new Map();
-                        const isFarFromTrees = (tx, tz) => {
-                            const cx = Math.floor(tx / minTreeDist);
-                            const cz = Math.floor(tz / minTreeDist);
-                            for (let dx = -1; dx <= 1; dx++) {
-                                for (let dz = -1; dz <= 1; dz++) {
-                                    const bucket = treeGrid.get(`${cx + dx},${cz + dz}`);
-                                    if (!bucket) continue;
-                                    for (let k = 0; k < bucket.length; k += 2) {
-                                        const rx = bucket[k] - tx;
-                                        const rz = bucket[k + 1] - tz;
-                                        if ((rx * rx + rz * rz) < minTreeDistSq) return false;
-                                    }
-                                }
-                            }
-                            return true;
-                        };
+                        const minTreeDistSq = 6.5 * 6.5; // Separación de 6.5uds para bosques mucho más densos
 
-                        const numClusters = 24;
+                        // 1. Crear "centros" o semillas de bosque para que se agrupen de forma natural
+                        const numClusters = 24; // Más semillas para poblar todas las zonas libres del tablero
                         const forestCenters = [];
-                        for (let i = 0; i < numClusters; i++) {
+                        for(let i=0; i<numClusters; i++) {
                             forestCenters.push({
                                 x: center.x + (Math.random() - 0.5) * (boardW * 0.92),
                                 z: center.z + (Math.random() - 0.5) * (boardD * 0.92)
                             });
                         }
-
-                        for (let i = 0; i < 18000; i++) {
+                        
+                        // 2. Algoritmo para buscar ubicaciones válidas agrupadas alrededor de los centros y zonas libres
+                        for(let i=0; i<25000; i++) { 
                             let tx, tz;
                             if (Math.random() < 0.75) {
                                 const cluster = forestCenters[Math.floor(Math.random() * forestCenters.length)];
                                 const angle = Math.random() * Math.PI * 2;
-                                const radius = Math.sqrt(Math.random()) * 70;
+                                const radius = Math.sqrt(Math.random()) * 70; 
                                 tx = cluster.x + Math.cos(angle) * radius;
                                 tz = cluster.z + Math.sin(angle) * radius;
                             } else {
                                 tx = center.x + (Math.random() - 0.5) * (boardW - 12);
                                 tz = center.z + (Math.random() - 0.5) * (boardD - 12);
                             }
-
-                            if (isSafe(tx, tz) && isFarFromTrees(tx, tz)) {
-                                validPositions.push({ x: tx, z: tz });
-                                const cx = Math.floor(tx / minTreeDist);
-                                const cz = Math.floor(tz / minTreeDist);
-                                const key = `${cx},${cz}`;
-                                let bucket = treeGrid.get(key);
-                                if (!bucket) { bucket = []; treeGrid.set(key, bucket); }
-                                bucket.push(tx, tz);
-                                if (validPositions.length >= maxTrees) break;
+                            
+                            if (isSafe(tx, tz)) {
+                                // Comprobar que no esté muy cerca de otros árboles ya colocados
+                                let tooClose = false;
+                                for(let j=0; j<validPositions.length; j++) {
+                                    const dx = validPositions[j].x - tx;
+                                    const dz = validPositions[j].z - tz;
+                                    if ((dx*dx + dz*dz) < minTreeDistSq) {
+                                        tooClose = true;
+                                        break;
+                                    }
+                                }
+                                
+                                if (!tooClose) {
+                                    validPositions.push({ x: tx, z: tz });
+                                    if (validPositions.length >= maxTrees) break;
+                                }
                             }
                         }
 
-                        // 3. Horneador de Impostores 3D (4 ángulos en 1 atlas -> solo 8 triángulos por árbol)
-                        const createImpostorGeometry = (cardW, cardH, treeH) => {
-                            const positions = [];
-                            const uvs = [];
-                            const indices = [];
-                            const addQuad = (p0, p1, p2, p3, u0, v0, u1, v1) => {
-                                const base = positions.length / 3;
-                                positions.push(
-                                    p0[0], p0[1], p0[2],
-                                    p1[0], p1[1], p1[2],
-                                    p2[0], p2[1], p2[2],
-                                    p3[0], p3[1], p3[2]
-                                );
-                                uvs.push(u0, v0, u1, v0, u1, v1, u0, v1);
-                                indices.push(base, base + 1, base + 2, base, base + 2, base + 3);
-                            };
-
-                            const hw = cardW * 0.5;
-                            const sideAngles = [
-                                { ang: 0, u0: 0.01, v0: 0.01, u1: 0.49, v1: 0.49 },
-                                { ang: Math.PI / 3, u0: 0.51, v0: 0.01, u1: 0.99, v1: 0.49 },
-                                { ang: (2 * Math.PI) / 3, u0: 0.01, v0: 0.51, u1: 0.49, v1: 0.99 }
-                            ];
-                            sideAngles.forEach(({ ang, u0, v0, u1, v1 }) => {
-                                const dx = Math.cos(ang) * hw;
-                                const dz = Math.sin(ang) * hw;
-                                addQuad(
-                                    [-dx, 0, -dz],
-                                    [dx, 0, dz],
-                                    [dx, cardH, dz],
-                                    [-dx, cardH, -dz],
-                                    u0, v0, u1, v1
-                                );
-                            });
-
-                            // Copa horizontal para que las vistas aéreas se vean frondosas
-                            const cy = treeH * 0.52;
-                            const ch = cardW * 0.48;
-                            addQuad(
-                                [-ch, cy, ch],
-                                [ch, cy, ch],
-                                [ch, cy, -ch],
-                                [-ch, cy, -ch],
-                                0.51, 0.51, 0.99, 0.99
-                            );
-
-                            const geo = new THREE.BufferGeometry();
-                            geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-                            geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
-                            geo.setIndex(indices);
-                            return geo;
-                        };
-
-                        const bakeTreeImpostor = (treeModel) => {
-                            if (isDisposed || !renderer) return null;
-
-                            treeModel.position.set(0, 0, 0);
-                            treeModel.scale.set(1, 1, 1);
-                            treeModel.updateMatrixWorld(true);
-
-                            const boxOriginal = new THREE.Box3().setFromObject(treeModel);
-                            if (boxOriginal.isEmpty()) return null;
-
-                            const centerOriginal = boxOriginal.getCenter(new THREE.Vector3());
-                            treeModel.position.x -= centerOriginal.x;
-                            treeModel.position.z -= centerOriginal.z;
-
-                            const sizeOriginal = boxOriginal.getSize(new THREE.Vector3());
-                            const targetHeight = 22.0;
-                            const scale = targetHeight / (sizeOriginal.y || 1);
-                            treeModel.scale.set(scale, scale, scale);
-                            treeModel.updateMatrixWorld(true);
-
-                            const boxScaled = new THREE.Box3().setFromObject(treeModel);
-                            treeModel.position.y -= boxScaled.min.y;
-                            treeModel.updateMatrixWorld(true);
-
-                            const finalSize = boxScaled.getSize(new THREE.Vector3());
-                            const treeH = finalSize.y || targetHeight;
-                            const maxHoriz = Math.max(finalSize.x, finalSize.z, treeH * 0.45);
-                            const cardW = maxHoriz * 1.12;
-                            const cardH = treeH * 1.05;
-
-                            // Ajustar materiales para horneado limpio con iluminación natural
-                            treeModel.traverse(c => {
-                                if (c.isMesh && c.material) {
-                                    const fixMat = (m) => {
-                                        if (m.metalness !== undefined) m.metalness = Math.min(m.metalness, 0.15);
-                                        if (m.roughness !== undefined) m.roughness = Math.max(m.roughness, 0.7);
-                                        m.side = THREE.DoubleSide;
-                                        m.needsUpdate = true;
-                                    };
-                                    if (Array.isArray(c.material)) c.material.forEach(fixMat);
-                                    else fixMat(c.material);
-                                }
-                            });
-
-                            const bakeScene = new THREE.Scene();
-                            bakeScene.add(new THREE.HemisphereLight(0xffffff, 0x2d422d, 1.25));
-                            const bakeDir = new THREE.DirectionalLight(0xffffff, 1.0);
-                            bakeDir.position.set(35, 55, 25);
-                            bakeScene.add(bakeDir);
-                            bakeScene.add(treeModel);
-
-                            const atlasSize = 512;
-                            const half = atlasSize / 2;
-                            const rt = new THREE.WebGLRenderTarget(atlasSize, atlasSize, {
-                                minFilter: THREE.LinearMipmapLinearFilter,
-                                magFilter: THREE.LinearFilter,
-                                format: THREE.RGBAFormat,
-                                generateMipmaps: true
-                            });
-                            forestDisposables.push(rt);
-
-                            // Guardar estado completo del renderer para no afectar a la escena principal
-                            const prevTarget = renderer.getRenderTarget();
-                            const prevClearColor = new THREE.Color();
-                            renderer.getClearColor(prevClearColor);
-                            const prevClearAlpha = renderer.getClearAlpha();
-                            const prevShadowEnabled = renderer.shadowMap.enabled;
-                            const prevToneMapping = renderer.toneMapping;
-                            const prevAutoClear = renderer.autoClear;
-
-                            renderer.shadowMap.enabled = false;
-                            renderer.toneMapping = THREE.NoToneMapping;
-                            renderer.autoClear = false;
-                            renderer.setClearColor(0x000000, 0);
-
-                            rt.viewport.set(0, 0, atlasSize, atlasSize);
-                            rt.scissor.set(0, 0, atlasSize, atlasSize);
-                            rt.scissorTest = false;
-                            renderer.setRenderTarget(rt);
-                            renderer.clear(true, true, true);
-
-                            const sideCam = new THREE.OrthographicCamera(-cardW / 2, cardW / 2, cardH, 0, 0.1, 200);
-                            const views = [
-                                { ang: 0, vx: 0, vy: 0 },
-                                { ang: Math.PI / 3, vx: half, vy: 0 },
-                                { ang: (2 * Math.PI) / 3, vx: 0, vy: half }
-                            ];
-                            views.forEach(({ ang, vx, vy }) => {
-                                // Cámara perpendicular a cada plano para proyección exacta
-                                sideCam.position.set(-Math.sin(ang) * 60, 0, Math.cos(ang) * 60);
-                                sideCam.up.set(0, 1, 0);
-                                sideCam.lookAt(0, 0, 0);
-                                rt.viewport.set(vx, vy, half, half);
-                                rt.scissor.set(vx, vy, half, half);
-                                rt.scissorTest = true;
-                                renderer.setRenderTarget(rt);
-                                renderer.render(bakeScene, sideCam);
-                            });
-
-                            const topCam = new THREE.OrthographicCamera(-cardW / 2, cardW / 2, cardW / 2, -cardW / 2, 0.1, 200);
-                            topCam.position.set(0, cardH + 30, 0);
-                            topCam.up.set(0, 0, -1);
-                            topCam.lookAt(0, 0, 0);
-                            rt.viewport.set(half, half, half, half);
-                            rt.scissor.set(half, half, half, half);
-                            rt.scissorTest = true;
-                            renderer.setRenderTarget(rt);
-                            renderer.render(bakeScene, topCam);
-
-                            // Restaurar estado original del renderer
-                            rt.scissorTest = false;
-                            rt.viewport.set(0, 0, atlasSize, atlasSize);
-                            renderer.setRenderTarget(prevTarget);
-                            renderer.setClearColor(prevClearColor, prevClearAlpha);
-                            renderer.shadowMap.enabled = prevShadowEnabled;
-                            renderer.toneMapping = prevToneMapping;
-                            renderer.autoClear = prevAutoClear;
-
-                            // Liberar inmediatamente la geometría y texturas pesadas del GLB original
-                            treeModel.traverse(c => {
-                                if (c.isMesh) {
-                                    if (c.geometry) c.geometry.dispose();
-                                    if (c.material) {
-                                        const disposeMat = (m) => {
-                                            for (const key in m) {
-                                                if (m[key] && m[key].isTexture) m[key].dispose();
-                                            }
-                                            m.dispose();
-                                        };
-                                        if (Array.isArray(c.material)) c.material.forEach(disposeMat);
-                                        else disposeMat(c.material);
-                                    }
-                                }
-                            });
-
-                            const impostorGeo = createImpostorGeometry(cardW, cardH, treeH);
-                            const impostorMat = new THREE.MeshBasicMaterial({
-                                map: rt.texture,
-                                alphaTest: 0.42,
-                                transparent: false,
-                                side: THREE.DoubleSide
-                            });
-                            forestDisposables.push(impostorGeo, impostorMat);
-
-                            return { geometry: impostorGeo, material: impostorMat, shadowRadius: maxHoriz * 0.6 };
-                        };
-
-                        // 4. Textura de sombra circular suave (1 solo draw call de 2 triángulos por árbol)
-                        const createTreeShadowTexture = () => {
-                            const cv = document.createElement('canvas');
-                            cv.width = 64; cv.height = 64;
-                            const cx = cv.getContext('2d');
-                            const grad = cx.createRadialGradient(32, 32, 4, 32, 32, 30);
-                            grad.addColorStop(0, 'rgba(0, 0, 0, 0.45)');
-                            grad.addColorStop(0.6, 'rgba(0, 0, 0, 0.22)');
-                            grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
-                            cx.fillStyle = grad;
-                            cx.fillRect(0, 0, 64, 64);
-                            const tex = new THREE.CanvasTexture(cv);
-                            forestDisposables.push(tex);
-                            return tex;
-                        };
-
-                        // Función principal para cargar TUS archivos reales y convertirlos en impostores ligeros
+                        // Función principal para cargar TUS archivos Reales
                         const loadRealTrees = (fileList) => {
                             const loader = getSharedGLTFLoader();
-                            const bakedTrees = [];
+                            const loadedTrees = [];
                             let loadedCount = 0;
 
                             const finalizeTrees = () => {
-                                if (isDisposed || bakedTrees.length === 0 || validPositions.length === 0) return;
+                                // Si no se cargó ninguno, no hacemos NADA (sin árboles falsos)
+                                if (loadedTrees.length === 0) return; 
 
-                                const treeTransforms = bakedTrees.map(() => []);
-                                const shadowMatrices = [];
-                                const dummyMatrix = new THREE.Matrix4();
-                                const shadowDummy = new THREE.Matrix4();
-                                const position = new THREE.Vector3();
-                                const quaternion = new THREE.Quaternion();
-                                const euler = new THREE.Euler();
-                                const scaleVector = new THREE.Vector3();
-                                const flatQuat = new THREE.Quaternion();
-
+                                // --- OPTIMIZACIÓN EXTREMA: INSTANCED MESH ---
+                                // Agrupa todas las transformaciones por tipo de árbol
+                                const treeTransforms = loadedTrees.map(() => []); 
+                                
                                 validPositions.forEach(pos => {
-                                    const typeIdx = Math.floor(Math.random() * bakedTrees.length);
-                                    const scaleBase = 0.55 + Math.random() * 0.65;
+                                    const typeIdx = Math.floor(Math.random() * loadedTrees.length);
+                                    
+                                    // Variación natural: tamaño aleatorio y rotación
+                                    const scaleBase = 0.5 + Math.random() * 0.7; 
                                     const rotY = Math.random() * Math.PI * 2;
-                                    const rotX = (Math.random() - 0.5) * 0.08;
-                                    const rotZ = (Math.random() - 0.5) * 0.08;
-
-                                    position.set(pos.x, -0.3, pos.z);
-                                    euler.set(rotX, rotY, rotZ);
-                                    quaternion.setFromEuler(euler);
-                                    scaleVector.set(scaleBase, scaleBase, scaleBase);
-                                    dummyMatrix.compose(position, quaternion, scaleVector);
-                                    treeTransforms[typeIdx].push(dummyMatrix.clone());
-
-                                    const sRad = bakedTrees[typeIdx].shadowRadius * scaleBase * 2.0;
-                                    position.set(pos.x + 2.2 * scaleBase, -0.26, pos.z + 1.0 * scaleBase);
-                                    scaleVector.set(sRad * 1.25, 1, sRad);
-                                    shadowDummy.compose(position, flatQuat, scaleVector);
-                                    shadowMatrices.push(shadowDummy.clone());
+                                    // Ligera inclinación para que no parezcan estacas perfectas
+                                    const rotX = (Math.random() - 0.5) * 0.1;
+                                    const rotZ = (Math.random() - 0.5) * 0.1;
+                                    
+                                    const matrix = new THREE.Matrix4();
+                                    // CORRECCIÓN DE ALTURA: Se bajan a -0.3 para tocar el suelo perfectamente
+                                    const position = new THREE.Vector3(pos.x, -0.3, pos.z);
+                                    const quaternion = new THREE.Quaternion().setFromEuler(new THREE.Euler(rotX, rotY, rotZ));
+                                    const scaleVector = new THREE.Vector3(scaleBase, scaleBase, scaleBase);
+                                    
+                                    matrix.compose(position, quaternion, scaleVector);
+                                    treeTransforms[typeIdx].push(matrix);
                                 });
 
-                                // 1 único Draw Call por tipo de árbol (total ~2.800 triángulos para los 350 árboles)
-                                bakedTrees.forEach((baked, typeIdx) => {
+                                // Crear una única malla instanciada para miles de árboles (1 solo Draw Call por malla)
+                                loadedTrees.forEach((treeModel, typeIdx) => {
                                     const instances = treeTransforms[typeIdx];
                                     if (instances.length === 0) return;
 
-                                    const instancedMesh = new THREE.InstancedMesh(
-                                        baked.geometry,
-                                        baked.material,
-                                        instances.length
-                                    );
-                                    instancedMesh.castShadow = false;
-                                    instancedMesh.receiveShadow = false;
-                                    instancedMesh.frustumCulled = false;
-                                    instancedMesh.matrixAutoUpdate = false;
-                                    for (let i = 0; i < instances.length; i++) {
-                                        instancedMesh.setMatrixAt(i, instances[i]);
-                                    }
-                                    instancedMesh.instanceMatrix.needsUpdate = true;
-                                    instancedMesh.updateMatrix();
-                                    forestGroup.add(instancedMesh);
-                                });
-
-                                // 1 único Draw Call ligero para las sombras suaves de todos los árboles
-                                if (shadowMatrices.length > 0) {
-                                    const shadowGeo = new THREE.PlaneGeometry(1, 1);
-                                    shadowGeo.rotateX(-Math.PI / 2);
+                                    // TRUCO DE SOMBRAS: Material negro, transparente y sin profundidad para evitar "z-fighting"
                                     const shadowMat = new THREE.MeshBasicMaterial({
-                                        map: createTreeShadowTexture(),
+                                        color: 0x000000,
                                         transparent: true,
+                                        opacity: 0.45,
                                         depthWrite: false
                                     });
-                                    forestDisposables.push(shadowGeo, shadowMat);
 
-                                    const shadowInst = new THREE.InstancedMesh(shadowGeo, shadowMat, shadowMatrices.length);
-                                    shadowInst.castShadow = false;
-                                    shadowInst.receiveShadow = false;
-                                    shadowInst.frustumCulled = false;
-                                    shadowInst.matrixAutoUpdate = false;
-                                    for (let i = 0; i < shadowMatrices.length; i++) {
-                                        shadowInst.setMatrixAt(i, shadowMatrices[i]);
-                                    }
-                                    shadowInst.instanceMatrix.needsUpdate = true;
-                                    shadowInst.updateMatrix();
-                                    forestGroup.add(shadowInst);
-                                }
+                                    // Matriz de proyección: Aplasta el eje Y a 0.001 y lo inclina (Shear) en X y Z
+                                    const projMatrix = new THREE.Matrix4().set(
+                                        1, 0.7, 0, 0,
+                                        0, 0.001, 0, -0.09,
+                                        0, 0.3, 1, 0,
+                                        0, 0,   0, 1
+                                    );
+
+                                    treeModel.traverse(child => {
+                                        if (child.isMesh) {
+                                            // 1. InstancedMesh del Árbol Original
+                                            const instancedMesh = new THREE.InstancedMesh(
+                                                child.geometry,
+                                                child.material,
+                                                instances.length
+                                            );
+                                            
+                                            // APAGAMOS SOMBRAS REALES PARA MÁXIMO RENDIMIENTO
+                                            instancedMesh.castShadow = false;
+                                            instancedMesh.receiveShadow = false;
+                                            instancedMesh.frustumCulled = false; // Evita parpadeos en cámara
+
+                                            // 2. InstancedMesh de la Sombra Falsa (Truco 2)
+                                            const shadowMesh = new THREE.InstancedMesh(
+                                                child.geometry,
+                                                shadowMat,
+                                                instances.length
+                                            );
+                                            shadowMesh.castShadow = false;
+                                            shadowMesh.receiveShadow = false;
+                                            shadowMesh.frustumCulled = false;
+
+                                            const finalMatrix = new THREE.Matrix4();
+                                            const shadowMatrix = new THREE.Matrix4();
+
+                                            for (let i = 0; i < instances.length; i++) {
+                                                // Matriz final del árbol original
+                                                finalMatrix.multiplyMatrices(instances[i], child.matrixWorld);
+                                                instancedMesh.setMatrixAt(i, finalMatrix);
+
+                                                // Matriz de la sombra: Multiplicamos la proyección por la matriz del árbol
+                                                shadowMatrix.multiplyMatrices(projMatrix, finalMatrix);
+                                                shadowMesh.setMatrixAt(i, shadowMatrix);
+                                            }
+                                            
+                                            instancedMesh.instanceMatrix.needsUpdate = true;
+                                            shadowMesh.instanceMatrix.needsUpdate = true;
+
+                                            forestGroup.add(instancedMesh);
+                                            forestGroup.add(shadowMesh); // Añadimos la capa de sombras al grupo
+                                        }
+                                    });
+                                });
                             };
 
                             fileList.forEach(fileName => {
                                 const url = `https://raw.githubusercontent.com/slotsoftware/Telemetria/main/decora/${fileName}`;
-
+                                
+                                // Usamos fetch primero para evitar el error de parseo de JSON en caso de 404
                                 fetch(url)
                                     .then(res => {
                                         if (!res.ok) throw new Error("404 Tree not found");
                                         return res.blob();
                                     })
                                     .then(blob => {
-                                        if (isDisposed) return;
                                         const blobUrl = URL.createObjectURL(blob);
                                         loader.load(blobUrl, (gltf) => {
-                                            URL.revokeObjectURL(blobUrl);
-                                            if (!isDisposed) {
-                                                const baked = bakeTreeImpostor(gltf.scene);
-                                                if (baked) bakedTrees.push(baked);
-                                            }
+                                            const treeModel = gltf.scene;
+                                            
+                                            // Reset y centrado perfecto para TUS modelos
+                                            treeModel.position.set(0, 0, 0);
+                                            treeModel.scale.set(1, 1, 1);
+                                            treeModel.updateMatrixWorld(true);
+
+                                            const boxOriginal = new THREE.Box3().setFromObject(treeModel);
+                                            const centerOriginal = boxOriginal.getCenter(new THREE.Vector3());
+                                            
+                                            // Centrar el pivote geométricamente en X y Z
+                                            treeModel.position.x -= centerOriginal.x;
+                                            treeModel.position.z -= centerOriginal.z;
+
+                                            // Escalar los árboles a un tamaño estándar visual para Scalextric (aprox 22 cm/unidades)
+                                            const sizeOriginal = boxOriginal.getSize(new THREE.Vector3());
+                                            const targetHeight = 22.0; 
+                                            const scale = targetHeight / (sizeOriginal.y || 1);
+                                            treeModel.scale.set(scale, scale, scale);
+                                            treeModel.updateMatrixWorld(true);
+
+                                            // Alinear en Y para que la base del tronco toque perfectamente el suelo independientemente de su geometría
+                                            const boxScaled = new THREE.Box3().setFromObject(treeModel);
+                                            treeModel.position.y -= boxScaled.min.y;
+
+                                            treeModel.traverse(c => {
+                                                if (c.isMesh) {
+                                                    // OPTIMIZACIÓN EXTREMA: Fuera sombras
+                                                    c.castShadow = false;
+                                                    c.receiveShadow = false;
+                                                    
+                                                    // OPTIMIZACIÓN EXTREMA: Cambiamos a MeshBasicMaterial (Sin cálculos de luz)
+                                                    if (c.material) {
+                                                        const oldMat = c.material;
+                                                        const basicMat = new THREE.MeshBasicMaterial({
+                                                            map: oldMat.map || null,
+                                                            color: oldMat.color || 0xffffff,
+                                                            side: THREE.DoubleSide,
+                                                            transparent: oldMat.transparent,
+                                                            alphaTest: oldMat.alphaTest || 0.5
+                                                        });
+                                                        c.material = basicMat;
+                                                    }
+                                                }
+                                            });
+                                            
+                                            loadedTrees.push(treeModel);
                                             loadedCount++;
-                                            if (loadedCount === fileList.length) finalizeTrees();
-                                        }, undefined, () => {
-                                            URL.revokeObjectURL(blobUrl);
+                                            if(loadedCount === fileList.length) finalizeTrees();
+                                        }, undefined, (e) => {
                                             loadedCount++;
-                                            if (loadedCount === fileList.length) finalizeTrees();
+                                            if(loadedCount === fileList.length) finalizeTrees();
                                         });
                                     })
-                                    .catch(() => {
+                                    .catch(e => {
                                         loadedCount++;
-                                        if (loadedCount === fileList.length) finalizeTrees();
+                                        if(loadedCount === fileList.length) finalizeTrees();
                                     });
                             });
                         };
@@ -6651,7 +6314,7 @@
                                 return res.json();
                             })
                             .then(data => {
-                                if (isDisposed) return;
+                                // Filtrar SOLO los que se llamen pino o alamo
                                 const glbFiles = data.filter(f => {
                                     const n = f.name.toLowerCase();
                                     return (n.includes('pino') || n.includes('alamo') || n.includes('arbol') || n.includes('tree')) && (n.endsWith('.glb') || n.endsWith('.gltf'));
@@ -6660,13 +6323,13 @@
                                 if (glbFiles.length > 0) {
                                     loadRealTrees(glbFiles);
                                 } else {
+                                    // Si no encuentra los nombres exactos, forzamos por si acaso
                                     loadRealTrees(['pino.glb', 'alamo.glb', 'Pino.glb', 'Alamo.glb', 'arbol.glb', 'Arbol.glb']);
                                 }
                             })
-                            .catch(() => {
-                                if (!isDisposed) {
-                                    loadRealTrees(['pino.glb', 'alamo.glb', 'Pino.glb', 'Alamo.glb', 'arbol.glb', 'Arbol.glb']);
-                                }
+                            .catch(err => {
+                                console.warn("API bloqueada, intentando cargar lista predefinida...");
+                                loadRealTrees(['pino.glb', 'alamo.glb', 'Pino.glb', 'Alamo.glb', 'arbol.glb', 'Arbol.glb']);
                             });
 
                         // --- FIN GENERADOR BOSQUE ---
@@ -6758,7 +6421,6 @@
                         // OPTIMIZACIÓN ANTITROMPICONES EXTREMA:
                         // Suavizado exponencial de delta time para absorber micro-picos de frame sin saltos bruscos.
                         const rawDt = Math.min(clock.current.getDelta(), 0.05); 
-                        if (window.__slot2DOpen) return;
                         if (rawDt > 0) smoothDt = smoothDt * 0.75 + rawDt * 0.25;
                         const dt = smoothDt;
 
@@ -7541,12 +7203,7 @@
 
                     // Devuelve la función de limpieza que ahora incluye limpiar el intervalo
                     return () => {
-                        isDisposed = true;
                         clearInterval(telemetryInterval);
-                        forestDisposables.forEach(item => {
-                            if (item && typeof item.dispose === 'function') item.dispose();
-                        });
-                        forestDisposables.length = 0;
                         window.removeEventListener('resize', onResize); 
                         window.removeEventListener('mousemove', onMouseMove);
                         window.removeEventListener('mouseup', onMouseUp);
@@ -8070,7 +7727,7 @@
                     {/* BARRA DE CONTROL INFERIOR - DOCK MACOS */}
                     <div className="absolute bottom-5 left-1/2 transform -translate-x-1/2 pointer-events-auto z-[70] flex items-center gap-3 max-w-[98vw]">
                         <div className="flex gap-2.5 shrink-0 mac-dock p-2">
-                            <button onClick={onOpen2D} className="flex items-center justify-center gap-2 bg-[#0a84ff] hover:bg-[#0070e0] text-white px-5 py-2.5 rounded-xl font-bold text-sm h-11 transition shadow-sm">
+                            <button onClick={() => window.location.href = 'circuitos.html'} className="flex items-center justify-center gap-2 bg-[#0a84ff] hover:bg-[#0070e0] text-white px-5 py-2.5 rounded-xl font-bold text-sm h-11 transition shadow-sm">
                                 <Layers size={18}/> 2D
                             </button>
                             <button onClick={onClose} className="flex items-center justify-center gap-2 bg-[#ff453a] hover:bg-[#e0352b] text-white px-5 py-2.5 rounded-xl font-bold text-sm h-11 transition shadow-sm">
@@ -8165,44 +7822,8 @@
           }, []);
 
           const [circuitData, setCircuitData] = useState(null);
-          const [show2DDesigner, setShow2DDesigner] = useState(false);
           const [carSettings, setCarSettings] = useState(Array(8).fill(null).map((_, i) => ({ id: i + 1, name: `PILOTO ${i + 1}`, color: ['#ef4444', '#3b82f6', '#22c55e', '#eab308', '#a855f7', '#ec4899', '#f97316', '#64748b'][i % 8] })));
           const [customCarAssets, setCustomCarAssets] = useState(Object.fromEntries(Array.from({length: 8}, (_, i) => [i + 1, { obj: null, rotation: [0, 180, 0], yOffset: 0 }])));
-
-          useEffect(() => {
-              window.__slot2DOpen = show2DDesigner;
-              return () => { window.__slot2DOpen = false; };
-          }, [show2DDesigner]);
-
-          const open2DDesigner = () => {
-              try {
-                  localStorage.setItem('slot_skip_intro', '1');
-                  sessionStorage.setItem('slot_skip_intro', '1');
-                  localStorage.setItem('slot_request_fullscreen', '1');
-              } catch (e) {}
-              requestAppFullscreen().catch(() => {});
-              setShow2DDesigner(true);
-          };
-
-          const handleReturnFrom2D = () => {
-              const transferData = localStorage.getItem('slot_circuit_transfer');
-              if (transferData) {
-                  try {
-                      const d = JSON.parse(transferData);
-                      if (d.brand && d.pieces) {
-                          setCircuitData(d);
-                          localStorage.setItem('slot_last_circuit', transferData);
-                          localStorage.removeItem('slot_circuit_transfer');
-                      }
-                  } catch (e) {
-                      console.error("Error al leer datos del diseñador 2D:", e);
-                  }
-              }
-              setShow2DDesigner(false);
-              if (!getFullscreenElement()) {
-                  requestAppFullscreen().catch(() => {});
-              }
-          };
 
           const handleCarAssetUpdate = (file, targetId, transformData) => {
               if (file && targetId) {
@@ -8418,15 +8039,8 @@
                             carSettings={carSettings} 
                             customCarAssets={customCarAssets} 
                             onCarAssetUpdate={handleCarAssetUpdate}
-                            onClose={() => setCircuitData(null)}
-                            onOpen2D={open2DDesigner}
+                            onClose={() => setCircuitData(null)} 
                         />
-                        {show2DDesigner && (
-                            <Designer2DOverlay
-                                onClose={() => setShow2DDesigner(false)}
-                                onCircuitTransfer={handleReturnFrom2D}
-                            />
-                        )}
                     </React.Fragment>
                 </LanguageContext.Provider>
             );
@@ -8482,7 +8096,7 @@
                                     </label>
 
                                     {/* BOTÓN IR AL DISEÑADOR 2D */}
-                                    <button onClick={open2DDesigner} className="group flex-1">
+                                    <button onClick={() => window.location.href = 'circuitos.html'} className="group flex-1">
                                         <div className="px-6 py-7 bg-white/10 hover:bg-[#30d158]/25 border border-white/15 hover:border-[#30d158] rounded-2xl flex flex-col items-center justify-center gap-3 h-full transition-all">
                                             <PenTool className="w-11 h-11 text-[#30d158] group-hover:scale-110 transition-transform duration-200" />
                                             <span className="text-white font-bold text-center text-sm tracking-wide">{t('btn2D')}</span>
@@ -8497,12 +8111,6 @@
                             </div>
                         </div>
                     </div>
-                    {show2DDesigner && (
-                        <Designer2DOverlay
-                            onClose={() => setShow2DDesigner(false)}
-                            onCircuitTransfer={handleReturnFrom2D}
-                        />
-                    )}
                 </div>
             </LanguageContext.Provider>
           );

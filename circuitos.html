@@ -5332,9 +5332,6 @@
                   isRallyLoop: hasRotonda && !isDigital,
                   maxCars: (hasRotonda && !isDigital) ? 1 : (isDigital ? 8 : 2),
                   forceFullscreen: true,
-                  skipIntro: true,
-                  autoStart: true,
-                  directToApp: true,
                   centerCircuit: true,
                   circuitCenter: { x: 0, y: 0 },
                   brandColors: bColors, 
@@ -5352,7 +5349,6 @@
               try {
                   sessionStorage.setItem('slot_circuit_transfer', JSON.stringify(payload));
                   sessionStorage.setItem('slot_force_fullscreen', '1');
-                  sessionStorage.setItem('slot_skip_intro', '1');
               } catch (e) {}
 
               try {
@@ -5372,7 +5368,7 @@
               } catch (e) {}
 
               const sep = targetUrl.includes('?') ? '&' : '?';
-              window.location.href = `${targetUrl}${sep}fullscreen=1&center=1&skipIntro=1&autostart=1&mode=app`;
+              window.location.href = `${targetUrl}${sep}fullscreen=1&center=1`;
           };
 
           const goToSimulation = async () => {
