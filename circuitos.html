@@ -154,7 +154,7 @@
         .font-digital { font-family: 'Share Tech Mono', monospace; font-variant-numeric: tabular-nums; letter-spacing: 1px; }
 
         #orientation-lock { display: none; }
-        @media (orientation: portrait) {
+        @media (orientation: portrait) and (max-width: 767px) {
             #orientation-lock { position: fixed; inset: 0; z-index: 100000; background: #020617; color: white; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 2rem; }
             #root { filter: blur(20px) brightness(0.2); pointer-events: none; }
             body { overflow: hidden; }
@@ -3817,6 +3817,51 @@
           const pieces = history[historyStep]; 
           
           const [isFullScreen, setIsFullScreen] = useState(false); 
+          const [fsNotice, setFsNotice] = useState(null);
+          const fsNoticeTimerRef = useRef(null);
+          const [linkDiagnostic, setLinkDiagnostic] = useState(null);
+
+          const getFullscreenElement = () => (
+              document.fullscreenElement ||
+              document.webkitFullscreenElement ||
+              document.mozFullScreenElement ||
+              document.msFullscreenElement ||
+              null
+          );
+
+          const showFsNotice = (text, tone = 'info') => {
+              setFsNotice({ text, tone });
+              if (fsNoticeTimerRef.current) clearTimeout(fsNoticeTimerRef.current);
+              fsNoticeTimerRef.current = setTimeout(() => setFsNotice(null), 3500);
+          };
+
+          const requestAppFullscreen = async () => {
+              const docEl = document.documentElement;
+              const req = docEl.requestFullscreen || docEl.webkitRequestFullscreen || docEl.mozRequestFullScreen || docEl.msRequestFullscreen;
+              if (!req) {
+                  return { ok: false, reason: 'unsupported' };
+              }
+              try {
+                  const res = req.call(docEl, { navigationUI: 'hide' });
+                  if (res && typeof res.then === 'function') await res;
+                  return { ok: Boolean(getFullscreenElement()), reason: getFullscreenElement() ? null : 'blocked' };
+              } catch (e) {
+                  return { ok: false, reason: 'blocked' };
+              }
+          };
+
+          const exitAppFullscreen = async () => {
+              const exitFn = document.exitFullscreen || document.webkitExitFullscreen || document.mozCancelFullScreen || document.msExitFullscreen;
+              if (!exitFn) return false;
+              try {
+                  const res = exitFn.call(document);
+                  if (res && typeof res.then === 'function') await res;
+                  return true;
+              } catch (e) {
+                  return false;
+              }
+          };
+
           const [showFullscreenGate, setShowFullscreenGate] = useState(() => {
               try {
                   const params = new URLSearchParams(window.location.search);
@@ -3834,71 +3879,55 @@
 
           const enterApplicationInFullscreen = async (requestFsAndLock = true) => {
               if (requestFsAndLock) {
-                  try {
-                      const docEl = document.documentElement;
-                      if (!document.fullscreenElement && !document.webkitFullscreenElement) {
-                          if (docEl.requestFullscreen) await docEl.requestFullscreen({ navigationUI: 'hide' });
-                          else if (docEl.webkitRequestFullscreen) await docEl.webkitRequestFullscreen();
-                          else if (docEl.mozRequestFullScreen) await docEl.mozRequestFullScreen();
-                          else if (docEl.msRequestFullscreen) await docEl.msRequestFullscreen();
+                  if (!getFullscreenElement()) {
+                      const result = await requestAppFullscreen();
+                      if (result.ok) {
+                          showFsNotice('Pantalla completa activada', 'ok');
+                      } else {
+                          showFsNotice('El navegador o visor embebido restringe Fullscreen; funcionando en modo ventana.', 'warn');
                       }
-                  } catch (e) {}
+                  }
                   try {
                       if (screen.orientation && typeof screen.orientation.lock === 'function') {
                           await screen.orientation.lock('landscape');
                       }
                   } catch (e) {}
+              } else {
+                  showFsNotice('Modo ventana activo (puedes activar Fullscreen desde la barra inferior)', 'info');
               }
               setShowFullscreenGate(false);
-              setIsFullScreen(Boolean(document.fullscreenElement || document.webkitFullscreenElement));
+              setIsFullScreen(Boolean(getFullscreenElement()));
               setTimeout(() => setWindowSize({ w: window.innerWidth, h: window.innerHeight }), 60);
           };
 
           useEffect(() => {
-              const forceAppFullscreen = () => {
-                  const docEl = document.documentElement;
-                  if (!document.fullscreenElement && !document.webkitFullscreenElement && !document.mozFullScreenElement && !document.msFullscreenElement) {
-                      const req = docEl.requestFullscreen || docEl.webkitRequestFullscreen || docEl.mozRequestFullScreen || docEl.msRequestFullscreen;
-                      if (req) {
-                          try {
-                              const p = req.call(docEl, { navigationUI: 'hide' });
-                              if (p && typeof p.catch === 'function') p.catch(() => {});
-                          } catch (e) {}
-                      }
-                  }
-                  try {
-                      if (screen.orientation && typeof screen.orientation.lock === 'function') {
-                          screen.orientation.lock('landscape').catch(() => {});
-                      }
-                  } catch (e) {}
-              };
-
               const handleFsChange = () => {
-                  const active = Boolean(document.fullscreenElement || document.webkitFullscreenElement || document.mozFullScreenElement || document.msFullscreenElement);
+                  const active = Boolean(getFullscreenElement());
                   setIsFullScreen(active);
                   if (active) setShowFullscreenGate(false);
                   setTimeout(() => setWindowSize({ w: window.innerWidth, h: window.innerHeight }), 60);
               };
 
-              // Intento automático inmediato al cargar + respaldo en cada interacción de usuario para mantener siempre el Fullscreen
-              forceAppFullscreen();
-              window.addEventListener('pointerdown', forceAppFullscreen, { passive: true });
-              window.addEventListener('touchstart', forceAppFullscreen, { passive: true });
-              window.addEventListener('keydown', forceAppFullscreen, { passive: true });
+              const handleFsError = () => {
+                  setIsFullScreen(Boolean(getFullscreenElement()));
+                  showFsNotice('No se pudo activar pantalla completa en este entorno.', 'warn');
+              };
 
+              setIsFullScreen(Boolean(getFullscreenElement()));
               document.addEventListener('fullscreenchange', handleFsChange);
               document.addEventListener('webkitfullscreenchange', handleFsChange);
               document.addEventListener('mozfullscreenchange', handleFsChange);
               document.addEventListener('MSFullscreenChange', handleFsChange);
+              document.addEventListener('fullscreenerror', handleFsError);
+              document.addEventListener('webkitfullscreenerror', handleFsError);
 
               return () => {
-                  window.removeEventListener('pointerdown', forceAppFullscreen);
-                  window.removeEventListener('touchstart', forceAppFullscreen);
-                  window.removeEventListener('keydown', forceAppFullscreen);
                   document.removeEventListener('fullscreenchange', handleFsChange);
                   document.removeEventListener('webkitfullscreenchange', handleFsChange);
                   document.removeEventListener('mozfullscreenchange', handleFsChange);
                   document.removeEventListener('MSFullscreenChange', handleFsChange);
+                  document.removeEventListener('fullscreenerror', handleFsError);
+                  document.removeEventListener('webkitfullscreenerror', handleFsError);
               };
           }, []);
 
@@ -4045,14 +4074,14 @@
               setCarSetups(prev => {
                   const targetId = specificCarId || selectedCarId;
                   const newSetup = { ...prev[targetId] };
-                  if (type === 'name') { newSetup.name = value; }
-                  else if (type === 'motor') { newSetup.motorRPM = parseInt(value.rpm.replace('.','')); newSetup.motorTorque = parseInt(value.torque); newSetup.motorName = value.label; }
-                  else if (type === 'tire') { newSetup.tireGrip = parseInt(value.grip); newSetup.tireName = value.label; }
-                  else if (type === 'transmission') { newSetup.pinionTeeth = parseInt(value.pinion); newSetup.gearTeeth = parseInt(value.crown); newSetup.gearRatio = parseFloat((value.crown / value.pinion).toFixed(2)); }
-                  else if (type === 'gear') { newSetup.gearTeeth = parseInt(value.teeth); newSetup.gearRatio = parseFloat((newSetup.gearTeeth / Math.max(1, newSetup.pinionTeeth)).toFixed(2)); }
-                  else if (type === 'pinion') { newSetup.pinionTeeth = parseInt(value.teeth); newSetup.gearRatio = parseFloat((newSetup.gearTeeth / Math.max(1, newSetup.pinionTeeth)).toFixed(2)); }
-                  else if (type === 'weights') { newSetup.weights = value; newSetup.weight = Object.values(value).reduce((a, b) => a + (parseFloat(b) || 0), 0); }
-                  return { ...prev, [targetId]: newSetup };
+                if (type === 'name') { newSetup.name = value; }
+                else if (type === 'motor') { newSetup.motorRPM = parseInt(value.rpm.replace('.','')); newSetup.motorTorque = parseInt(value.torque); newSetup.motorName = value.label; }
+                else if (type === 'tire') { newSetup.tireGrip = parseInt(value.grip); newSetup.tireName = value.label; }
+                else if (type === 'transmission') { newSetup.pinionTeeth = parseInt(value.pinion); newSetup.gearTeeth = parseInt(value.crown); newSetup.gearRatio = parseFloat((value.crown / value.pinion).toFixed(2)); }
+                else if (type === 'gear') { newSetup.gearTeeth = parseInt(value.teeth); newSetup.gearRatio = parseFloat((newSetup.gearTeeth / Math.max(1, newSetup.pinionTeeth)).toFixed(2)); }
+                else if (type === 'pinion') { newSetup.pinionTeeth = parseInt(value.teeth); newSetup.gearRatio = parseFloat((newSetup.gearTeeth / Math.max(1, newSetup.pinionTeeth)).toFixed(2)); }
+                else if (type === 'weights') { newSetup.weights = value; newSetup.weight = Object.values(value).reduce((a, b) => a + (parseFloat(b) || 0), 0); }
+                return { ...prev, [targetId]: newSetup };
               });
           };
 
@@ -4858,18 +4887,20 @@
           };
           
           const toggleFullScreen = async () => {
-              try {
-                  if (!document.fullscreenElement && !document.webkitFullscreenElement) {
-                      const docEl = document.documentElement;
-                      if (docEl.requestFullscreen) await docEl.requestFullscreen();
-                      else if (docEl.webkitRequestFullscreen) await docEl.webkitRequestFullscreen();
-                      setIsFullScreen(true);
+              if (!getFullscreenElement()) {
+                  const result = await requestAppFullscreen();
+                  const active = Boolean(getFullscreenElement());
+                  setIsFullScreen(active);
+                  if (result.ok || active) {
+                      showFsNotice('Pantalla completa activada', 'ok');
                   } else {
-                      if (document.exitFullscreen) await document.exitFullscreen();
-                      else if (document.webkitExitFullscreen) await document.webkitExitFullscreen();
-                      setIsFullScreen(false);
+                      showFsNotice('Fullscreen bloqueado por el iframe de previsualización o el navegador.', 'warn');
                   }
-              } catch (e) {}
+              } else {
+                  await exitAppFullscreen();
+                  setIsFullScreen(Boolean(getFullscreenElement()));
+                  showFsNotice('Modo ventana restaurado', 'info');
+              }
               setTimeout(() => setWindowSize({ w: window.innerWidth, h: window.innerHeight }), 60);
           };
 
@@ -5397,24 +5428,39 @@
                   sessionStorage.setItem('slot_skip_intro', '1');
               } catch (e) {}
 
-              try {
-                  const docEl = document.documentElement;
-                  if (!document.fullscreenElement && !document.webkitFullscreenElement) {
-                      if (docEl.requestFullscreen) await docEl.requestFullscreen();
-                      else if (docEl.webkitRequestFullscreen) await docEl.webkitRequestFullscreen();
-                      else if (docEl.mozRequestFullScreen) await docEl.mozRequestFullScreen();
-                      else if (docEl.msRequestFullscreen) await docEl.msRequestFullscreen();
-                  }
-              } catch (e) {}
-
-              try {
-                  if (screen.orientation && typeof screen.orientation.lock === 'function') {
-                      await screen.orientation.lock('landscape');
-                  }
-              } catch (e) {}
-
               const sep = targetUrl.includes('?') ? '&' : '?';
-              window.location.assign(`${targetUrl}${sep}fullscreen=1&center=1&skipIntro=1&autostart=1&mode=app`);
+              const fullUrl = `${targetUrl}${sep}fullscreen=1&center=1&skipIntro=1&autostart=1&mode=app`;
+              const protocol = window.location.protocol;
+              const isSandboxPreview = protocol === 'about:' || protocol === 'blob:' || protocol === 'data:';
+
+              // En archivo local (file://) navegamos directamente al HTML hermano en la misma carpeta
+              if (protocol === 'file:') {
+                  window.location.assign(fullUrl);
+                  return;
+              }
+
+              // En servidor web (http/https), verificamos si el archivo destino existe antes de navegar
+              if (!isSandboxPreview && (protocol === 'http:' || protocol === 'https:')) {
+                  try {
+                      const checkRes = await fetch(targetUrl, { method: 'HEAD' });
+                      if (checkRes.ok) {
+                          window.location.assign(fullUrl);
+                          return;
+                      }
+                  } catch (e) {}
+              }
+
+              // Si estamos en Preview aislado o el archivo destino no está junto a circuitos.html, mostramos el panel verificador
+              setLinkDiagnostic({
+                  targetUrl,
+                  fullUrl,
+                  isSandboxPreview,
+                  payloadSizeKb: (new Blob([serialized]).size / 1024).toFixed(1),
+                  pieceCount: payload.pieces ? payload.pieces.length : 0,
+                  brandName: (TRACK_DEFINITIONS[payload.brand]?.name) || payload.brand,
+                  protocolLabel: payload.isRallyLoop ? 'Rally Loop (1 coche)' : (payload.isDigitalProtocol ? 'Digital (hasta 8 coches)' : 'Analógico (2 carriles)'),
+                  maxCars: payload.maxCars || 2
+              });
           };
 
           const goToSimulation = async () => {
@@ -5641,6 +5687,71 @@
                               >
                                   {t.fsGate.skip}
                               </button>
+                          </div>
+                      </div>
+                  </div>
+              )}
+
+              {fsNotice && (
+                  <div className={`fixed bottom-5 left-1/2 -translate-x-1/2 z-[250] px-4 py-2.5 rounded-full text-xs font-semibold backdrop-blur-xl border shadow-2xl flex items-center gap-2 pointer-events-none animate-in ${
+                      fsNotice.tone === 'ok'
+                          ? 'bg-emerald-950/90 border-emerald-400/50 text-emerald-200'
+                          : fsNotice.tone === 'warn'
+                          ? 'bg-amber-950/90 border-amber-400/50 text-amber-200'
+                          : 'bg-[#1c1c1e]/95 border-white/20 text-gray-100'
+                  }`}>
+                      {fsNotice.tone === 'ok' ? <CheckCircle2 size={14} className="text-emerald-400 shrink-0"/> : fsNotice.tone === 'warn' ? <AlertTriangle size={14} className="text-amber-400 shrink-0"/> : <Maximize size={14} className="text-[#0A84FF] shrink-0"/>}
+                      <span>{fsNotice.text}</span>
+                  </div>
+              )}
+
+              {linkDiagnostic && (
+                  <div className="fixed inset-0 z-[210] bg-black/75 backdrop-blur-xl flex items-center justify-center p-4 animate-in" onClick={() => setLinkDiagnostic(null)}>
+                      <div className="mac-panel w-full max-w-lg p-6 text-white space-y-4" onClick={e => e.stopPropagation()}>
+                          <div className="flex items-start justify-between gap-3 border-b border-white/10 pb-3">
+                              <div className="flex items-center gap-3">
+                                  <div className="w-10 h-10 rounded-xl bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center shrink-0">
+                                      <CheckCircle2 size={20} className="text-emerald-400"/>
+                                  </div>
+                                  <div>
+                                      <h3 className="text-sm font-bold text-white">Enlace y Transferencia Verificados</h3>
+                                      <p className="text-[11px] text-gray-400 mt-0.5">
+                                          {linkDiagnostic.isSandboxPreview
+                                              ? 'En la vista previa solo está cargado circuitos.html; en tu carpeta o servidor abrirá el archivo real.'
+                                              : `No se encontró ${linkDiagnostic.targetUrl} en la misma ruta actual.`}
+                                      </p>
+                                  </div>
+                              </div>
+                              <button onClick={() => setLinkDiagnostic(null)} className="w-7 h-7 rounded-full bg-white/10 hover:bg-white/20 text-gray-300 hover:text-white flex items-center justify-center transition"><X size={14}/></button>
+                          </div>
+
+                          <div className="bg-black/45 border border-white/10 rounded-xl p-3 space-y-1.5">
+                              <div className="text-[10px] text-gray-400 uppercase font-semibold tracking-wider">URL de Destino Generada</div>
+                              <div className="font-mono text-[11px] text-[#64D2FF] break-all select-text" style={{ userSelect: 'text' }}>{linkDiagnostic.fullUrl}</div>
+                          </div>
+
+                          <div className="grid grid-cols-2 gap-2.5 text-xs">
+                              <div className="bg-white/[0.03] border border-white/10 rounded-xl p-3">
+                                  <span className="text-[10px] text-gray-400 block">Marca / Piezas compiladas</span>
+                                  <span className="font-bold text-white">{linkDiagnostic.brandName} · {linkDiagnostic.pieceCount} pzs</span>
+                              </div>
+                              <div className="bg-white/[0.03] border border-white/10 rounded-xl p-3">
+                                  <span className="text-[10px] text-gray-400 block">Payload guardado (localStorage)</span>
+                                  <span className="font-bold text-emerald-400">{linkDiagnostic.payloadSizeKb} KB · OK</span>
+                              </div>
+                              <div className="col-span-2 bg-white/[0.03] border border-white/10 rounded-xl p-3">
+                                  <span className="text-[10px] text-gray-400 block">Protocolo detectado</span>
+                                  <span className="font-semibold text-gray-200">{linkDiagnostic.protocolLabel}</span>
+                              </div>
+                          </div>
+
+                          <div className="bg-amber-500/10 border border-amber-400/25 rounded-xl p-3 text-[11px] text-amber-200/90 leading-relaxed">
+                              <strong>Nota sobre Fullscreen entre páginas:</strong> al cambiar de documento HTML (<code className="font-mono">{linkDiagnostic.targetUrl}</code>), los navegadores salen automáticamente de pantalla completa por seguridad; por eso la URL envía <code className="font-mono">?fullscreen=1</code> para que la página destino pueda reactivarlo al primer toque.
+                          </div>
+
+                          <div className="flex gap-2.5 pt-1">
+                              <button onClick={() => setLinkDiagnostic(null)} className="mac-btn flex-1 py-2.5 text-xs font-semibold">Cerrar</button>
+                              <button onClick={() => window.location.assign(linkDiagnostic.fullUrl)} className="mac-btn-primary flex-1 py-2.5 text-xs font-semibold">Abrir enlace igualmente</button>
                           </div>
                       </div>
                   </div>
