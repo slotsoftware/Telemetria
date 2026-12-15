@@ -2273,144 +2273,6 @@
             ); 
         });
 
-        /* --- VISOR INTEGRADO EN PANTALLA COMPLETA PARA CIRCUITOS.HTML (SIN INTRO) --- */
-        const Designer2DOverlay = memo(({ onClose, onCircuitTransfer }) => {
-            const iframeRef = useRef(null);
-
-            useEffect(() => {
-                // Mantener/forzar pantalla completa y orientación horizontal al abrir 2D
-                if (!getFullscreenElement()) {
-                    requestAppFullscreen().catch(() => {});
-                }
-
-                const handleMessage = (ev) => {
-                    if (ev.data && ev.data.type === 'SLOT_RETURN_TO_3D') {
-                        onCircuitTransfer();
-                    }
-                };
-                window.addEventListener('message', handleMessage);
-
-                // Detectar al instante cuando circuitos.html transfiere un circuito hacia 3D
-                const transferCheck = setInterval(() => {
-                    if (localStorage.getItem('slot_circuit_transfer')) {
-                        onCircuitTransfer();
-                    }
-                }, 300);
-
-                return () => {
-                    window.removeEventListener('message', handleMessage);
-                    clearInterval(transferCheck);
-                };
-            }, [onCircuitTransfer]);
-
-            // Saltar automáticamente cualquier pantalla de intro/bienvenida de circuitos.html
-            const bypass2DIntro = () => {
-                const iframe = iframeRef.current;
-                if (!iframe) return;
-                try {
-                    const win = iframe.contentWindow;
-                    const doc = iframe.contentDocument || (win && win.document);
-                    if (!doc || !win) return;
-
-                    // Si circuitos.html navegó de vuelta al visor 3D dentro del iframe
-                    const href = (win.location && win.location.href) ? win.location.href.toLowerCase() : '';
-                    if ((doc.title && doc.title.toLowerCase().includes('3d player')) || (href && !href.includes('circuitos.html') && (href.includes('index.html') || href.includes('3d.html')))) {
-                        onCircuitTransfer();
-                        return;
-                    }
-
-                    // 1. Invocar funciones conocidas de salto de intro sin romper el fullscreen activo del padre
-                    if (typeof win.enterApplicationInLandscape === 'function') {
-                        try { win.enterApplicationInLandscape(false); } catch (e) {}
-                    }
-                    ['skipIntro', 'closeIntro', 'startApp', 'enterApp'].forEach(fnName => {
-                        if (typeof win[fnName] === 'function') {
-                            try { win[fnName](); } catch (e) {}
-                        }
-                    });
-
-                    // 2. Ocultar contenedores habituales de intro / splash / bloqueo de orientación
-                    const knownIntroIds = [
-                        'preAppLandscapeGate', 'intro-screen', 'introScreen', 'intro-overlay', 'introOverlay',
-                        'intro', 'splash-screen', 'splashScreen', 'splash', 'welcome-screen', 'welcomeScreen',
-                        'welcome-overlay', 'start-screen', 'startScreen', 'landscape-gate', 'orientation-warning',
-                        'landing-page', 'landing', 'portada', 'home-intro'
-                    ];
-                    knownIntroIds.forEach(id => {
-                        const el = doc.getElementById(id);
-                        if (el) {
-                            el.style.setProperty('display', 'none', 'important');
-                            el.style.setProperty('visibility', 'hidden', 'important');
-                            el.style.setProperty('pointer-events', 'none', 'important');
-                        }
-                    });
-
-                    const enterBtnRegex = /^(ENTRAR|EMPEZAR|INICIAR|ACCEDER|CONTINUAR|IR AL DISEÑADOR|DISEÑADOR|CREAR CIRCUITO|START|ENTER|BEGIN|SKIP|SALTAR|ABRIR|CONTINUE)/i;
-
-                    // 3. Si aún no se montó el canvas del editor 2D, pulsar el botón principal de entrada de la intro
-                    if (!doc.querySelector('canvas')) {
-                        const allBtns = Array.from(doc.querySelectorAll('button, a'));
-                        const startBtn = allBtns.find(b => enterBtnRegex.test((b.textContent || '').trim()));
-                        if (startBtn && !startBtn.dataset.autoClicked) {
-                            startBtn.dataset.autoClicked = '1';
-                            try { startBtn.click(); } catch (e) {}
-                        }
-                    }
-
-                    // 4. Ocultar cualquier overlay fixed a pantalla completa que tape el editor (sin tocar el canvas)
-                    const vw = win.innerWidth || window.innerWidth;
-                    const vh = win.innerHeight || window.innerHeight;
-                    const candidates = Array.from(doc.querySelectorAll('body > div, body > section, #root > div'));
-                    candidates.forEach(el => {
-                        if (!el || el.id === 'root' || el.id === 'app') return;
-                        if (el.querySelector('canvas')) return;
-                        const style = win.getComputedStyle(el);
-                        if (style.display === 'none' || style.visibility === 'hidden') return;
-                        const rect = el.getBoundingClientRect();
-                        const coversScreen = rect.width >= vw * 0.85 && rect.height >= vh * 0.85;
-                        const z = parseInt(style.zIndex, 10) || 0;
-                        const idCls = `${el.id || ''} ${typeof el.className === 'string' ? el.className : ''}`.toLowerCase();
-                        const looksLikeIntroAttr = /(intro|splash|gate|welcome|portada|cover|landing|start-screen|preapp|orient)/.test(idCls);
-
-                        if (style.position === 'fixed' && coversScreen && (z >= 50 || looksLikeIntroAttr)) {
-                            const btns = Array.from(el.querySelectorAll('button, a'));
-                            const enterBtn = btns.find(b => enterBtnRegex.test((b.textContent || '').trim()));
-                            if (enterBtn && !enterBtn.dataset.autoClicked) {
-                                enterBtn.dataset.autoClicked = '1';
-                                try { enterBtn.click(); } catch (e) {}
-                            }
-                            if (looksLikeIntroAttr || enterBtn) {
-                                el.style.setProperty('display', 'none', 'important');
-                            }
-                        }
-                    });
-                } catch (e) {
-                    // Fallback seguro si el entorno restringe acceso al DOM del iframe
-                }
-            };
-
-            const handleIframeLoad = () => {
-                bypass2DIntro();
-                setTimeout(bypass2DIntro, 150);
-                setTimeout(bypass2DIntro, 500);
-                setTimeout(bypass2DIntro, 1000);
-            };
-
-            return (
-                <div className="fixed inset-0 z-[15000] w-screen h-[100dvh] bg-[#0d1117] overflow-hidden">
-                    <iframe
-                        ref={iframeRef}
-                        src="circuitos.html?skipIntro=1&fullscreen=1&mode=editor"
-                        title="Track Designer 2D"
-                        onLoad={handleIframeLoad}
-                        allow="fullscreen; camera; microphone; autoplay"
-                        allowFullScreen
-                        className="w-full h-full border-0 block"
-                    />
-                </div>
-            );
-        });
-
         const WeightShowcase = memo(({ selectedCarId, currentConfig, onUpdate }) => {
             if (!currentConfig) return null;
             const { t } = useTranslation();
@@ -6813,7 +6675,6 @@
                         // OPTIMIZACIÓN ANTITROMPICONES EXTREMA:
                         // Suavizado exponencial de delta time para absorber micro-picos de frame sin saltos bruscos.
                         const rawDt = Math.min(clock.current.getDelta(), 0.05); 
-                        if (window.__slot2DOpen) return;
                         if (rawDt > 0) smoothDt = smoothDt * 0.75 + rawDt * 0.25;
                         const dt = smoothDt;
 
@@ -8220,14 +8081,8 @@
           }, []);
 
           const [circuitData, setCircuitData] = useState(null);
-          const [show2DDesigner, setShow2DDesigner] = useState(false);
           const [carSettings, setCarSettings] = useState(Array(8).fill(null).map((_, i) => ({ id: i + 1, name: `PILOTO ${i + 1}`, color: ['#ef4444', '#3b82f6', '#22c55e', '#eab308', '#a855f7', '#ec4899', '#f97316', '#64748b'][i % 8] })));
           const [customCarAssets, setCustomCarAssets] = useState(Object.fromEntries(Array.from({length: 8}, (_, i) => [i + 1, { obj: null, rotation: [0, 180, 0], yOffset: 0 }])));
-
-          useEffect(() => {
-              window.__slot2DOpen = show2DDesigner;
-              return () => { window.__slot2DOpen = false; };
-          }, [show2DDesigner]);
 
           const open2DDesigner = () => {
               try {
@@ -8237,28 +8092,7 @@
                   localStorage.setItem('slot_2d_mode', 'editor');
                   sessionStorage.setItem('slot_2d_mode', 'editor');
               } catch (e) {}
-              requestAppFullscreen().catch(() => {});
-              setShow2DDesigner(true);
-          };
-
-          const handleReturnFrom2D = () => {
-              const transferData = localStorage.getItem('slot_circuit_transfer');
-              if (transferData) {
-                  try {
-                      const d = JSON.parse(transferData);
-                      if (d.brand && d.pieces) {
-                          setCircuitData(d);
-                          localStorage.setItem('slot_last_circuit', transferData);
-                          localStorage.removeItem('slot_circuit_transfer');
-                      }
-                  } catch (e) {
-                      console.error("Error al leer datos del diseñador 2D:", e);
-                  }
-              }
-              setShow2DDesigner(false);
-              if (!getFullscreenElement()) {
-                  requestAppFullscreen().catch(() => {});
-              }
+              window.location.href = 'circuitos.html?skipIntro=1&fullscreen=1&mode=editor';
           };
 
           const handleCarAssetUpdate = (file, targetId, transformData) => {
@@ -8478,12 +8312,6 @@
                             onClose={() => setCircuitData(null)}
                             onOpen2D={open2DDesigner}
                         />
-                        {show2DDesigner && (
-                            <Designer2DOverlay
-                                onClose={() => setShow2DDesigner(false)}
-                                onCircuitTransfer={handleReturnFrom2D}
-                            />
-                        )}
                     </React.Fragment>
                 </LanguageContext.Provider>
             );
@@ -8554,12 +8382,6 @@
                             </div>
                         </div>
                     </div>
-                    {show2DDesigner && (
-                        <Designer2DOverlay
-                            onClose={() => setShow2DDesigner(false)}
-                            onCircuitTransfer={handleReturnFrom2D}
-                        />
-                    )}
                 </div>
             </LanguageContext.Provider>
           );
