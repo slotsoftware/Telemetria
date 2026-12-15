@@ -3836,8 +3836,8 @@
               if (requestFsAndLock) {
                   try {
                       const docEl = document.documentElement;
-                      if (!document.fullscreenElement) {
-                          if (docEl.requestFullscreen) await docEl.requestFullscreen();
+                      if (!document.fullscreenElement && !document.webkitFullscreenElement) {
+                          if (docEl.requestFullscreen) await docEl.requestFullscreen({ navigationUI: 'hide' });
                           else if (docEl.webkitRequestFullscreen) await docEl.webkitRequestFullscreen();
                           else if (docEl.mozRequestFullScreen) await docEl.mozRequestFullScreen();
                           else if (docEl.msRequestFullscreen) await docEl.msRequestFullscreen();
@@ -3855,6 +3855,24 @@
           };
 
           useEffect(() => {
+              const forceAppFullscreen = () => {
+                  const docEl = document.documentElement;
+                  if (!document.fullscreenElement && !document.webkitFullscreenElement && !document.mozFullScreenElement && !document.msFullscreenElement) {
+                      const req = docEl.requestFullscreen || docEl.webkitRequestFullscreen || docEl.mozRequestFullScreen || docEl.msRequestFullscreen;
+                      if (req) {
+                          try {
+                              const p = req.call(docEl, { navigationUI: 'hide' });
+                              if (p && typeof p.catch === 'function') p.catch(() => {});
+                          } catch (e) {}
+                      }
+                  }
+                  try {
+                      if (screen.orientation && typeof screen.orientation.lock === 'function') {
+                          screen.orientation.lock('landscape').catch(() => {});
+                      }
+                  } catch (e) {}
+              };
+
               const handleFsChange = () => {
                   const active = Boolean(document.fullscreenElement || document.webkitFullscreenElement || document.mozFullScreenElement || document.msFullscreenElement);
                   setIsFullScreen(active);
@@ -3862,24 +3880,11 @@
                   setTimeout(() => setWindowSize({ w: window.innerWidth, h: window.innerHeight }), 60);
               };
 
-              // Si venimos directos desde 3D sin intro, activar fullscreen automáticamente y respaldar en el primer toque
-              if (!showFullscreenGate) {
-                  const tryAutoFs = () => {
-                      const docEl = document.documentElement;
-                      if (!document.fullscreenElement && !document.webkitFullscreenElement) {
-                          const req = docEl.requestFullscreen || docEl.webkitRequestFullscreen || docEl.mozRequestFullScreen || docEl.msRequestFullscreen;
-                          if (req) req.call(docEl).catch(() => {});
-                      }
-                      try {
-                          if (screen.orientation && typeof screen.orientation.lock === 'function') {
-                              screen.orientation.lock('landscape').catch(() => {});
-                          }
-                      } catch (e) {}
-                  };
-                  tryAutoFs();
-                  window.addEventListener('pointerdown', tryAutoFs, { once: true, passive: true });
-                  window.addEventListener('keydown', tryAutoFs, { once: true, passive: true });
-              }
+              // Intento automático inmediato al cargar + respaldo en cada interacción de usuario para mantener siempre el Fullscreen
+              forceAppFullscreen();
+              window.addEventListener('pointerdown', forceAppFullscreen, { passive: true });
+              window.addEventListener('touchstart', forceAppFullscreen, { passive: true });
+              window.addEventListener('keydown', forceAppFullscreen, { passive: true });
 
               document.addEventListener('fullscreenchange', handleFsChange);
               document.addEventListener('webkitfullscreenchange', handleFsChange);
@@ -3887,6 +3892,9 @@
               document.addEventListener('MSFullscreenChange', handleFsChange);
 
               return () => {
+                  window.removeEventListener('pointerdown', forceAppFullscreen);
+                  window.removeEventListener('touchstart', forceAppFullscreen);
+                  window.removeEventListener('keydown', forceAppFullscreen);
                   document.removeEventListener('fullscreenchange', handleFsChange);
                   document.removeEventListener('webkitfullscreenchange', handleFsChange);
                   document.removeEventListener('mozfullscreenchange', handleFsChange);
