@@ -38,7 +38,7 @@
     <script crossorigin="anonymous" src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
     <script crossorigin="anonymous" src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
     <script crossorigin="anonymous" src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.5/babel.min.js"></script>
-    <script src="https://unpkg.com/lucide@0.263.1/dist/umd/lucide.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/lucide@0.263.1/dist/umd/lucide.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
     
@@ -360,9 +360,16 @@
         const IconWrapper = ({ name, size = 24, className, ...props }) => {
             if (typeof lucide === 'undefined' || !lucide.icons) return null;
             const iconData = lucide.icons[name];
-            if (!iconData) return null;
-            const [tag, attrs, children = []] = iconData;
-            return <svg {...attrs} width={size} height={size} className={className} {...props}>{Array.isArray(children) && children.map(([childTag, childAttrs], index) => React.createElement(childTag, { ...childAttrs, key: index }))}</svg>;
+            if (!iconData || !Array.isArray(iconData)) return null;
+            if (typeof iconData[0] === 'string') {
+                const [, attrs, children = []] = iconData;
+                return <svg {...attrs} width={size} height={size} className={className} {...props}>{Array.isArray(children) && children.map(([childTag, childAttrs], index) => React.createElement(childTag, { ...childAttrs, key: index }))}</svg>;
+            }
+            return (
+                <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className} {...props}>
+                    {iconData.map(([childTag, childAttrs], index) => React.createElement(childTag, { ...childAttrs, key: index }))}
+                </svg>
+            );
         };
         const icons = ['FilePlus','Trash2','Image','Fuel','Move','Zap','Bluetooth','RotateCw','X','Repeat','PenTool','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Square','FolderOpen','Save','FileText','Activity','Play','Pause','Flag','GitCommit','ZoomIn','ZoomOut','Crosshair','Undo2','Redo2','Layers','Clock','Hash','Plus','Minus','AlertTriangle', 'Cloud', 'CloudUpload', 'CloudDownload', 'Settings', 'Battery', 'Scale', 'Maximize', 'Minimize', 'User', 'Users', 'ChevronDown', 'Upload', 'FileJson', 'Eye', 'CheckCircle2', 'Github', 'Shield', 'MessageSquare', 'CheckSquare', 'Sparkles', 'Cpu', 'RefreshCw', 'Compass'].reduce((acc, name) => { acc[name] = (p) => <IconWrapper name={name} {...p} />; return acc; }, {});
         const { FilePlus, Trash2, Image: ImageIcon, Fuel, Move, Zap, Bluetooth, RotateCw, X, Repeat, PenTool, ArrowUp, ArrowDown, ArrowLeft, ArrowRight, Square, FolderOpen, Save, FileText, Activity, Play, Pause, Flag, GitCommit, ZoomIn, ZoomOut, Crosshair, Undo2, Redo2, Layers, Clock, Hash, Plus, Minus, AlertTriangle, Cloud, CloudUpload, CloudDownload, Settings, Battery, Scale, Maximize, Minimize, User, Users, ChevronDown, Upload, FileJson, Eye, CheckCircle2, Github, Shield, MessageSquare, CheckSquare, Sparkles, Cpu, RefreshCw, Compass } = icons;
@@ -2649,6 +2656,201 @@
             return <canvas ref={canvasRef} width={400} height={200} className="w-full h-full object-contain opacity-80 group-hover:opacity-100 transition-opacity" />;
         };
 
+        const getPieceCompactSpec = (p) => {
+            if (!p) return '';
+            if (p.type === 'rotonda' || p.subtype === 'rotonda' || p.subtype === 'rotonda_connect') return '180°';
+            if (p.isMacro && p.type === 'curve') return p.id && p.id.includes('_in') ? 'IN · 60°' : 'OUT · 60°';
+            if (p.type === 'curve') {
+                const rMatch = (p.label || '').match(/R[1-6]/i);
+                const rTag = rMatch ? rMatch[0].toUpperCase() : 'R';
+                const singlePrefix = p.subtype === 'single_lane_1' ? '1C ' : (p.subtype === 'single_lane_2' ? '2C ' : '');
+                const extra = p.subtype === 'ice' ? ' ❄' : (p.subtype === 'chicane_curve' ? ' CH' : (p.subtype === 'crossing_curve' ? ' X' : ''));
+                return `${singlePrefix}${rTag} ${p.angle}°${extra}`;
+            }
+            if (p.subtype && p.subtype.includes('adapter')) return `${p.length}cm`;
+            if (p.subtype === 'single_lane_1') return `1C · ${p.length}cm`;
+            if (p.subtype === 'single_lane_2') return `2C · ${p.length}cm`;
+            if (p.subtype === 'single_lane_s') return `1C S`;
+            if (p.subtype === 'y_merge_out') return `2▶1`;
+            if (p.subtype === 'y_merge_in') return `1▶2`;
+            if (p.length) return `${p.length}cm`;
+            return '';
+        };
+
+        const TrackPieceThumb = React.memo(({ piece, brandKey, direction = 'left', width = 90, height = 48 }) => {
+            const canvasRef = useRef(null);
+
+            useEffect(() => {
+                const canvas = canvasRef.current;
+                if (!canvas || !piece) return;
+                const dpr = Math.min(window.devicePixelRatio || 1, 2);
+                canvas.width = Math.round(width * dpr);
+                canvas.height = Math.round(height * dpr);
+                const ctx = canvas.getContext('2d');
+                ctx.save();
+                ctx.scale(dpr, dpr);
+
+                // Fondo claro tipo CAD para resaltar tanto pistas negras como grises y sus raíles
+                ctx.fillStyle = '#dde3ec';
+                ctx.fillRect(0, 0, width, height);
+
+                ctx.strokeStyle = 'rgba(15, 23, 42, 0.06)';
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                for (let gx = 10; gx < width; gx += 10) { ctx.moveTo(gx, 0); ctx.lineTo(gx, height); }
+                for (let gy = 10; gy < height; gy += 10) { ctx.moveTo(0, gy); ctx.lineTo(width, gy); }
+                ctx.stroke();
+
+                const resolvedBrand = piece.brandKey || brandKey || 'NINCO';
+                const brandDef = TRACK_DEFINITIONS[resolvedBrand] || TRACK_DEFINITIONS['NINCO'];
+
+                const previewPieces = [];
+                if (piece.isMacro && Array.isArray(piece.pieces)) {
+                    let cx = 0, cy = 0, crot = 0;
+                    piece.pieces.forEach((subP, idx) => {
+                        const sp = {
+                            ...subP,
+                            brandKey: subP.brandKey || resolvedBrand,
+                            direction: direction,
+                            x: cx,
+                            y: cy,
+                            rot: crot,
+                            elevation: 0,
+                            invert: false,
+                            uid: `thumb_${piece.id}_${direction}_${idx}`
+                        };
+                        previewPieces.push(sp);
+                        const g = getPieceGeometry(sp);
+                        if (g) { cx = g.outX; cy = g.outY; crot = g.outAngle; }
+                    });
+                } else {
+                    previewPieces.push({
+                        ...piece,
+                        brandKey: resolvedBrand,
+                        direction: direction,
+                        x: 0,
+                        y: 0,
+                        rot: 0,
+                        elevation: 0,
+                        invert: false,
+                        uid: `thumb_${piece.id}_${direction}`
+                    });
+                }
+
+                let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+                const expand = (px, py, padX = 0, padY = 0) => {
+                    if (px - padX < minX) minX = px - padX;
+                    if (px + padX > maxX) maxX = px + padX;
+                    if (py - padY < minY) minY = py - padY;
+                    if (py + padY > maxY) maxY = py + padY;
+                };
+
+                previewPieces.forEach(p => {
+                    const pBrand = TRACK_DEFINITIONS[p.brandKey || resolvedBrand] || brandDef;
+                    const w = pBrand.width;
+                    const hw = w / 2;
+                    const laneOff = pBrand.laneSpacing / 2;
+                    const rot = p.rot || 0;
+                    const toWorld = (lx, ly) => ({
+                        x: p.x + lx * Math.cos(rot) - ly * Math.sin(rot),
+                        y: p.y + lx * Math.sin(rot) + ly * Math.cos(rot)
+                    });
+
+                    if (p.type === 'rotonda' || p.subtype === 'rotonda' || p.subtype === 'rotonda_connect') {
+                        const r = p.radius || 15.0;
+                        const loopCenterX = r * 1.3 + 1.0;
+                        const sTrackHalf = w * 0.25 + 1.5;
+                        const p0 = toWorld(0, -hw); expand(p0.x, p0.y, 1, 1);
+                        const p1 = toWorld(0, hw + (p.subtype === 'rotonda_connect' ? w * 0.25 : 0)); expand(p1.x, p1.y, 1, 1);
+                        for (let a = -Math.PI / 2; a <= Math.PI / 2 + 0.05; a += Math.PI / 10) {
+                            const pt = toWorld(loopCenterX + r * Math.cos(a), r * Math.sin(a));
+                            expand(pt.x, pt.y, sTrackHalf, sTrackHalf);
+                        }
+                    } else if (p.type === 'curve') {
+                        const r = Math.abs(p.radius || 30);
+                        const isLeft = p.direction === 'left';
+                        const cyLocal = isLeft ? -r : r;
+                        const startA = isLeft ? Math.PI / 2 : -Math.PI / 2;
+                        const sweep = ((p.angle || 45) * Math.PI / 180) * (isLeft ? -1 : 1);
+                        const isSingle1 = p.subtype === 'single_lane_1';
+                        const isSingle2 = p.subtype === 'single_lane_2';
+                        const rMin = isSingle1 ? (isLeft ? r - hw : r) : (isSingle2 ? (isLeft ? r : r - hw) : r - hw);
+                        const rMax = isSingle1 ? (isLeft ? r : r + hw) : (isSingle2 ? (isLeft ? r + hw : r) : r + hw);
+                        const steps = Math.max(6, Math.ceil(Math.abs(p.angle || 45) / 8));
+                        for (let i = 0; i <= steps; i++) {
+                            const ang = startA + (sweep * i) / steps;
+                            const pIn = toWorld(rMin * Math.cos(ang), cyLocal + rMin * Math.sin(ang));
+                            const pOut = toWorld(rMax * Math.cos(ang), cyLocal + rMax * Math.sin(ang));
+                            expand(pIn.x, pIn.y, 1, 1);
+                            expand(pOut.x, pOut.y, 1, 1);
+                        }
+                    } else {
+                        const len = p.length || 20;
+                        const isSingle1 = p.subtype === 'single_lane_1';
+                        const isSingle2 = p.subtype === 'single_lane_2';
+                        let yTop = isSingle2 ? 0 : -hw;
+                        let yBot = isSingle1 ? 0 : hw;
+
+                        if (p.type === 'pit_entry' || p.type === 'pit_exit' || (p.subtype && p.subtype.includes('pit_parallel'))) {
+                            const pitY = laneOff + pBrand.laneSpacing;
+                            yBot = pitY + hw * 0.7 + 2;
+                        } else if (p.subtype === 'digital_console') {
+                            const isArc = ['suk_arc_pro', 'suk_arc_air', 'suk_arc_one'].includes(p.id);
+                            yBot = hw + (isArc ? w * 1.05 : w * 0.7);
+                        } else if (p.subtype === 'analog_connect' || p.subtype === 'connection') {
+                            yBot = hw + w * 0.45;
+                        }
+
+                        const corners = [
+                            toWorld(0, yTop),
+                            toWorld(len, yTop),
+                            toWorld(len, yBot),
+                            toWorld(0, yBot)
+                        ];
+                        corners.forEach(c => expand(c.x, c.y, 1, 1));
+                    }
+                });
+
+                if (minX === Infinity) { ctx.restore(); return; }
+
+                const contentW = Math.max(maxX - minX, 5);
+                const contentH = Math.max(maxY - minY, 5);
+                const pad = 5;
+                let fitScale = Math.min((width - pad * 2) / contentW, (height - pad * 2) / contentH);
+
+                // Mantener proporción visual entre rectas estándar (35-40cm) y tramos cortos (20/10/5cm)
+                if (piece.type === 'straight' && !piece.subtype && !piece.isMacro) {
+                    const maxRefScale = (width - pad * 2) / 36;
+                    fitScale = Math.min(fitScale, maxRefScale);
+                }
+
+                const cx = (minX + maxX) / 2;
+                const cy = (minY + maxY) / 2;
+                const thumbView = {
+                    x: width / 2 - cx * fitScale,
+                    y: height / 2 - cy * fitScale,
+                    scale: fitScale
+                };
+
+                DrawEngine2D.renderTrack(
+                    ctx,
+                    previewPieces,
+                    thumbView,
+                    resolvedBrand,
+                    [],
+                    null,
+                    { current: new Map() },
+                    [],
+                    false,
+                    { autoBorders: false, showStitchOverlay: false }
+                );
+
+                ctx.restore();
+            }, [piece, brandKey, direction, width, height]);
+
+            return <canvas ref={canvasRef} style={{ width: `${width}px`, height: `${height}px` }} className="block rounded-[5px] pointer-events-none" />;
+        });
+
         // =========================================================================
         // MOTOR IA DE APRENDIZAJE COMUNITARIO Y GENERADOR EXACTO "AUTO CIRCUITOS"
         // =========================================================================
@@ -3812,6 +4014,16 @@
           const canvasRef = useRef(null); 
           const [activeBrand, setActiveBrand] = useState(initDraft ? initDraft.brand : 'NINCO'); 
           const [activeCategory, setActiveCategory] = useState('Rectas'); 
+          const [pieceBarMode, setPieceBarMode] = useState(() => {
+              try { return localStorage.getItem('slot_piece_bar_mode') || 'visual'; } catch (e) { return 'visual'; }
+          });
+          const togglePieceBarMode = () => {
+              setPieceBarMode(prev => {
+                  const next = prev === 'visual' ? 'text' : 'visual';
+                  try { localStorage.setItem('slot_piece_bar_mode', next); } catch (e) {}
+                  return next;
+              });
+          };
           const [history, setHistory] = useState([initDraft ? initDraft.pieces : []]); 
           const [historyStep, setHistoryStep] = useState(0); 
           const pieces = history[historyStep]; 
@@ -3820,6 +4032,7 @@
           const [fsNotice, setFsNotice] = useState(null);
           const fsNoticeTimerRef = useRef(null);
           const [linkDiagnostic, setLinkDiagnostic] = useState(null);
+          const [appDialog, setAppDialog] = useState(null);
 
           const getFullscreenElement = () => (
               document.fullscreenElement ||
@@ -3833,6 +4046,10 @@
               setFsNotice({ text, tone });
               if (fsNoticeTimerRef.current) clearTimeout(fsNoticeTimerRef.current);
               fsNoticeTimerRef.current = setTimeout(() => setFsNotice(null), 3500);
+          };
+
+          const showAppAlert = (title, message, onConfirm = null) => {
+              setAppDialog({ title, message, onConfirm, isConfirm: Boolean(onConfirm) });
           };
 
           const requestAppFullscreen = async () => {
@@ -4461,15 +4678,10 @@
                   setBoardPoints([]);
                   setBoardClosed(false);
                   setView({ x: window.innerWidth/2, y: window.innerHeight/2, scale: 5.0 });
-                  if (!document.fullscreenElement) { 
-                      document.documentElement.requestFullscreen().then(() => setIsFullScreen(true)).catch(e => console.error(e)); 
-                  }
               };
 
               if (pieces.length > 0 || boardPoints.length > 0) {
-                  if (window.confirm(t.alerts.confirmNew)) {
-                      resetApp();
-                  }
+                  showAppAlert(t.actions.new, t.alerts.confirmNew, resetApp);
               } else {
                   resetApp();
               }
@@ -5418,12 +5630,21 @@
               };
           };
 
-          const launchExternalModuleFullscreen = async (targetUrl, payload) => {
-              // Guardamos en la clave compartida y también en la específica de cada módulo para evitar cruces
+          const launchExternalModuleFullscreen = async (targetUrl, payload, meta = {}) => {
+              const moduleName = meta.moduleName || targetUrl;
+              const accent = meta.accent || 'emerald';
+              const extraStorageKey = meta.extraStorageKey || null;
+
               const serialized = JSON.stringify(payload);
-              localStorage.setItem('slot_circuit_transfer', serialized);
+              let storageSaved = false;
+              try {
+                  localStorage.setItem('slot_circuit_transfer', serialized);
+                  if (extraStorageKey) localStorage.setItem(extraStorageKey, serialized);
+                  storageSaved = true;
+              } catch (e) {}
               try {
                   sessionStorage.setItem('slot_circuit_transfer', serialized);
+                  if (extraStorageKey) sessionStorage.setItem(extraStorageKey, serialized);
                   sessionStorage.setItem('slot_force_fullscreen', '1');
                   sessionStorage.setItem('slot_skip_intro', '1');
               } catch (e) {}
@@ -5431,29 +5652,28 @@
               const sep = targetUrl.includes('?') ? '&' : '?';
               const fullUrl = `${targetUrl}${sep}fullscreen=1&center=1&skipIntro=1&autostart=1&mode=app`;
               const protocol = window.location.protocol;
-              const isSandboxPreview = protocol === 'about:' || protocol === 'blob:' || protocol === 'data:';
+              const origin = window.location.origin;
+              const host = window.location.hostname || '';
+              const isSandboxPreview =
+                  protocol === 'about:' ||
+                  protocol === 'blob:' ||
+                  protocol === 'data:' ||
+                  origin === 'null' ||
+                  host.includes('googleusercontent.com') ||
+                  host.includes('usercontent.goog');
 
-              // En archivo local (file://) navegamos directamente al HTML hermano en la misma carpeta
-              if (protocol === 'file:') {
+              if (!isSandboxPreview) {
                   window.location.assign(fullUrl);
                   return;
               }
 
-              // En servidor web (http/https), verificamos si el archivo destino existe antes de navegar
-              if (!isSandboxPreview && (protocol === 'http:' || protocol === 'https:')) {
-                  try {
-                      const checkRes = await fetch(targetUrl, { method: 'HEAD' });
-                      if (checkRes.ok) {
-                          window.location.assign(fullUrl);
-                          return;
-                      }
-                  } catch (e) {}
-              }
-
-              // Si estamos en Preview aislado o el archivo destino no está junto a circuitos.html, mostramos el panel verificador
               setLinkDiagnostic({
+                  moduleName,
+                  accent,
                   targetUrl,
                   fullUrl,
+                  storageKey: extraStorageKey ? `${extraStorageKey} + slot_circuit_transfer` : 'slot_circuit_transfer',
+                  storageSaved,
                   isSandboxPreview,
                   payloadSizeKb: (new Blob([serialized]).size / 1024).toFixed(1),
                   pieceCount: payload.pieces ? payload.pieces.length : 0,
@@ -5464,17 +5684,28 @@
           };
 
           const goToSimulation = async () => {
-              if (pieces.length === 0) { alert(t.alerts.pieces); return; }
+              if (pieces.length === 0) { showFsNotice(t.alerts.pieces, 'warn'); return; }
               
               let piecesToSend = pieces;
               const hasMultiLane = pieces.some(p => p.lane && p.lane > 0);
               
               if (hasMultiLane) {
-                  alert(t.alerts.simMulti);
                   piecesToSend = pieces.filter(p => !p.lane || p.lane === 0);
+                  showFsNotice(t.alerts.simMulti, 'info');
               }
               
-              // Detección inteligente de topología de carril único (Möbius)
+              const runLaunch = async () => {
+                  try {
+                      const payload = { ...getCircuitDataPayload(piecesToSend, true), targetModule: '3d' };
+                      await launchExternalModuleFullscreen('3d.html', payload, {
+                          moduleName: t.actions.sim,
+                          accent: 'emerald'
+                      });
+                  } catch (e) {
+                      showAppAlert(t.actions.sim, t.alerts.sim);
+                  }
+              };
+
               let crossingCount = 0;
               piecesToSend.forEach(p => {
                   if (p && (p.subtype === 'crossing' || p.subtype === 'crossing_curve')) {
@@ -5483,24 +5714,29 @@
               });
 
               if (crossingCount % 2 !== 0) {
-                  alert("AVISO DE INGENIERÍA:\n\nTu circuito tiene un número IMPAR de cruces (" + crossingCount + "). Físicamente, esto fusiona los carriles en un único recorrido continuo.\n\nPor este motivo, en la simulación 3D el coche 'saltará' de carril en la línea de meta (donde no hay ningún cruce) para compensar el desajuste estructural.\n\n-> SOLUCIÓN: Añade o quita 1 cruce para que el total sea PAR y ambos carriles cierren perfectamente.");
+                  showAppAlert(
+                      'AVISO DE INGENIERÍA',
+                      `Tu circuito tiene un número IMPAR de cruces (${crossingCount}). Esto fusiona los carriles en un recorrido continuo.\n\nAñade o quita 1 cruce para que el total sea PAR, o pulsa Continuar para abrir la simulación igualmente.`,
+                      runLaunch
+                  );
+                  return;
               }
               
-              try {
-                  const payload = { ...getCircuitDataPayload(piecesToSend, true), targetModule: '3d' };
-                  await launchExternalModuleFullscreen('3d.html', payload);
-              } catch (e) { alert(t.alerts.sim); }
+              await runLaunch();
           };
 
           const goToMulti = async () => {
-              if (pieces.length === 0) { alert(t.alerts.pieces); return; }
-              
-              // Multi-lane sí envía todas las piezas (sin filtrar) directamente a multi.html
+              if (pieces.length === 0) { showFsNotice(t.alerts.pieces, 'warn'); return; }
               try {
                   const payload = { ...getCircuitDataPayload(pieces, true), targetModule: 'multi' };
-                  localStorage.setItem('slot_multi_transfer', JSON.stringify(payload));
-                  await launchExternalModuleFullscreen('multi.html', payload);
-              } catch (e) { alert(t.alerts.sim); }
+                  await launchExternalModuleFullscreen('multi.html', payload, {
+                      moduleName: t.actions.clubs,
+                      accent: 'amber',
+                      extraStorageKey: 'slot_multi_transfer'
+                  });
+              } catch (e) {
+                  showAppAlert(t.actions.clubs, 'No se pudo iniciar Clubs de Slot (multi.html). Comprueba el almacenamiento del navegador.');
+              }
           };
 
           const goTo2DGame = () => {
@@ -5508,12 +5744,17 @@
           };
 
           const goTo3DGame = async () => {
-              if (pieces.length === 0) { alert(t.alerts.emptyGame); return; }
+              if (pieces.length === 0) { showFsNotice(t.alerts.emptyGame, 'warn'); return; }
               try {
                   const payload = { ...getCircuitDataPayload(pieces, false), targetModule: 'game3d' };
-                  localStorage.setItem('slot_3dgame_transfer', JSON.stringify(payload));
-                  await launchExternalModuleFullscreen('slot-3d-game.html', payload);
-              } catch (e) { alert(t.alerts.sim); }
+                  await launchExternalModuleFullscreen('slot-3d-game.html', payload, {
+                      moduleName: t.actions.game3d,
+                      accent: 'purple',
+                      extraStorageKey: 'slot_3dgame_transfer'
+                  });
+              } catch (e) {
+                  showAppAlert(t.actions.game3d, 'No se pudo iniciar 3D Game (slot-3d-game.html). Comprueba el almacenamiento del navegador.');
+              }
           };
 
           const generateReport = () => { 
@@ -5692,6 +5933,89 @@
                   </div>
               )}
 
+              {appDialog && (
+                  <div className="fixed inset-0 z-[240] bg-black/75 backdrop-blur-xl flex items-center justify-center p-4 animate-in" onClick={() => setAppDialog(null)}>
+                      <div className="mac-panel w-full max-w-md p-6 text-white space-y-4" onClick={e => e.stopPropagation()}>
+                          <div className="flex items-center justify-between border-b border-white/10 pb-3">
+                              <div className="flex items-center gap-2.5">
+                                  <AlertTriangle size={18} className="text-amber-400 shrink-0"/>
+                                  <h3 className="text-sm font-bold uppercase tracking-wide">{appDialog.title}</h3>
+                              </div>
+                              <button type="button" onClick={() => setAppDialog(null)} className="w-7 h-7 rounded-full bg-white/10 hover:bg-white/20 text-gray-300 hover:text-white flex items-center justify-center transition"><X size={14}/></button>
+                          </div>
+                          <p className="text-xs text-gray-300 whitespace-pre-line leading-relaxed">{appDialog.message}</p>
+                          <div className="flex gap-2.5 pt-2">
+                              <button type="button" onClick={() => setAppDialog(null)} className="mac-btn flex-1 py-2.5 text-xs font-semibold">{appDialog.isConfirm ? 'Cancelar' : 'Cerrar'}</button>
+                              {appDialog.isConfirm && (
+                                  <button type="button" onClick={() => { const fn = appDialog.onConfirm; setAppDialog(null); if (fn) fn(); }} className="mac-btn-primary flex-1 py-2.5 text-xs font-semibold">Continuar</button>
+                              )}
+                          </div>
+                      </div>
+                  </div>
+              )}
+
+              {linkDiagnostic && (
+                  <div className="fixed inset-0 z-[210] bg-black/75 backdrop-blur-xl flex items-center justify-center p-4 animate-in" onClick={() => setLinkDiagnostic(null)}>
+                      <div className="mac-panel w-full max-w-lg p-6 text-white space-y-4" onClick={e => e.stopPropagation()}>
+                          <div className="flex items-start justify-between gap-3 border-b border-white/10 pb-3">
+                              <div className="flex items-center gap-3">
+                                  <div className={`w-10 h-10 rounded-xl border flex items-center justify-center shrink-0 ${
+                                      linkDiagnostic.accent === 'amber'
+                                          ? 'bg-amber-500/20 border-amber-400/40 text-amber-400'
+                                          : linkDiagnostic.accent === 'purple'
+                                          ? 'bg-purple-500/20 border-purple-400/40 text-purple-400'
+                                          : 'bg-emerald-500/20 border-emerald-400/40 text-emerald-400'
+                                  }`}>
+                                      <CheckCircle2 size={20}/>
+                                  </div>
+                                  <div>
+                                      <div className="flex items-center gap-2 flex-wrap">
+                                          <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${
+                                              linkDiagnostic.accent === 'amber'
+                                                  ? 'bg-amber-500/20 text-amber-300 border border-amber-400/40'
+                                                  : linkDiagnostic.accent === 'purple'
+                                                  ? 'bg-purple-500/20 text-purple-300 border border-purple-400/40'
+                                                  : 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/40'
+                                          }`}>{linkDiagnostic.moduleName}</span>
+                                          <span className="text-xs font-mono font-bold text-white">→ {linkDiagnostic.targetUrl}</span>
+                                      </div>
+                                      <p className="text-[11px] text-gray-400 mt-1">
+                                          En la vista previa solo está cargado circuitos.html; en tu carpeta o servidor abrirá <strong className="text-white">{linkDiagnostic.targetUrl}</strong> directamente.
+                                      </p>
+                                  </div>
+                              </div>
+                              <button type="button" onClick={() => setLinkDiagnostic(null)} className="w-7 h-7 rounded-full bg-white/10 hover:bg-white/20 text-gray-300 hover:text-white flex items-center justify-center transition"><X size={14}/></button>
+                          </div>
+
+                          <div className="bg-black/45 border border-white/10 rounded-xl p-3 space-y-1.5">
+                              <div className="text-[10px] text-gray-400 uppercase font-semibold tracking-wider">URL de Destino Exacta</div>
+                              <div className="font-mono text-[11px] text-[#64D2FF] break-all select-text" style={{ userSelect: 'text' }}>{linkDiagnostic.fullUrl}</div>
+                          </div>
+
+                          <div className="grid grid-cols-2 gap-2.5 text-xs">
+                              <div className="bg-white/[0.03] border border-white/10 rounded-xl p-3">
+                                  <span className="text-[10px] text-gray-400 block">Marca / Piezas compiladas</span>
+                                  <span className="font-bold text-white">{linkDiagnostic.brandName} · {linkDiagnostic.pieceCount} pzs</span>
+                              </div>
+                              <div className="bg-white/[0.03] border border-white/10 rounded-xl p-3">
+                                  <span className="text-[10px] text-gray-400 block">Payload guardado</span>
+                                  <span className={`font-bold ${linkDiagnostic.storageSaved ? 'text-emerald-400' : 'text-amber-400'}`}>{linkDiagnostic.payloadSizeKb} KB · {linkDiagnostic.storageSaved ? 'OK' : 'Solo sesión'}</span>
+                              </div>
+                              <div className="col-span-2 bg-white/[0.03] border border-white/10 rounded-xl p-3 space-y-1">
+                                  <span className="text-[10px] text-gray-400 block">Protocolo y Claves de Transferencia</span>
+                                  <span className="font-semibold text-gray-200 block">{linkDiagnostic.protocolLabel}</span>
+                                  <span className="font-mono text-[10px] text-gray-400 block">{linkDiagnostic.storageKey}</span>
+                              </div>
+                          </div>
+
+                          <div className="flex gap-2.5 pt-1">
+                              <button type="button" onClick={() => setLinkDiagnostic(null)} className="mac-btn flex-1 py-2.5 text-xs font-semibold">Cerrar</button>
+                              <button type="button" onClick={() => window.location.assign(linkDiagnostic.fullUrl)} className="mac-btn-primary flex-1 py-2.5 text-xs font-semibold">Abrir {linkDiagnostic.targetUrl}</button>
+                          </div>
+                      </div>
+                  </div>
+              )}
+
               {fsNotice && (
                   <div className={`fixed bottom-5 left-1/2 -translate-x-1/2 z-[250] px-4 py-2.5 rounded-full text-xs font-semibold backdrop-blur-xl border shadow-2xl flex items-center gap-2 pointer-events-none animate-in ${
                       fsNotice.tone === 'ok'
@@ -5702,58 +6026,6 @@
                   }`}>
                       {fsNotice.tone === 'ok' ? <CheckCircle2 size={14} className="text-emerald-400 shrink-0"/> : fsNotice.tone === 'warn' ? <AlertTriangle size={14} className="text-amber-400 shrink-0"/> : <Maximize size={14} className="text-[#0A84FF] shrink-0"/>}
                       <span>{fsNotice.text}</span>
-                  </div>
-              )}
-
-              {linkDiagnostic && (
-                  <div className="fixed inset-0 z-[210] bg-black/75 backdrop-blur-xl flex items-center justify-center p-4 animate-in" onClick={() => setLinkDiagnostic(null)}>
-                      <div className="mac-panel w-full max-w-lg p-6 text-white space-y-4" onClick={e => e.stopPropagation()}>
-                          <div className="flex items-start justify-between gap-3 border-b border-white/10 pb-3">
-                              <div className="flex items-center gap-3">
-                                  <div className="w-10 h-10 rounded-xl bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center shrink-0">
-                                      <CheckCircle2 size={20} className="text-emerald-400"/>
-                                  </div>
-                                  <div>
-                                      <h3 className="text-sm font-bold text-white">Enlace y Transferencia Verificados</h3>
-                                      <p className="text-[11px] text-gray-400 mt-0.5">
-                                          {linkDiagnostic.isSandboxPreview
-                                              ? 'En la vista previa solo está cargado circuitos.html; en tu carpeta o servidor abrirá el archivo real.'
-                                              : `No se encontró ${linkDiagnostic.targetUrl} en la misma ruta actual.`}
-                                      </p>
-                                  </div>
-                              </div>
-                              <button onClick={() => setLinkDiagnostic(null)} className="w-7 h-7 rounded-full bg-white/10 hover:bg-white/20 text-gray-300 hover:text-white flex items-center justify-center transition"><X size={14}/></button>
-                          </div>
-
-                          <div className="bg-black/45 border border-white/10 rounded-xl p-3 space-y-1.5">
-                              <div className="text-[10px] text-gray-400 uppercase font-semibold tracking-wider">URL de Destino Generada</div>
-                              <div className="font-mono text-[11px] text-[#64D2FF] break-all select-text" style={{ userSelect: 'text' }}>{linkDiagnostic.fullUrl}</div>
-                          </div>
-
-                          <div className="grid grid-cols-2 gap-2.5 text-xs">
-                              <div className="bg-white/[0.03] border border-white/10 rounded-xl p-3">
-                                  <span className="text-[10px] text-gray-400 block">Marca / Piezas compiladas</span>
-                                  <span className="font-bold text-white">{linkDiagnostic.brandName} · {linkDiagnostic.pieceCount} pzs</span>
-                              </div>
-                              <div className="bg-white/[0.03] border border-white/10 rounded-xl p-3">
-                                  <span className="text-[10px] text-gray-400 block">Payload guardado (localStorage)</span>
-                                  <span className="font-bold text-emerald-400">{linkDiagnostic.payloadSizeKb} KB · OK</span>
-                              </div>
-                              <div className="col-span-2 bg-white/[0.03] border border-white/10 rounded-xl p-3">
-                                  <span className="text-[10px] text-gray-400 block">Protocolo detectado</span>
-                                  <span className="font-semibold text-gray-200">{linkDiagnostic.protocolLabel}</span>
-                              </div>
-                          </div>
-
-                          <div className="bg-amber-500/10 border border-amber-400/25 rounded-xl p-3 text-[11px] text-amber-200/90 leading-relaxed">
-                              <strong>Nota sobre Fullscreen entre páginas:</strong> al cambiar de documento HTML (<code className="font-mono">{linkDiagnostic.targetUrl}</code>), los navegadores salen automáticamente de pantalla completa por seguridad; por eso la URL envía <code className="font-mono">?fullscreen=1</code> para que la página destino pueda reactivarlo al primer toque.
-                          </div>
-
-                          <div className="flex gap-2.5 pt-1">
-                              <button onClick={() => setLinkDiagnostic(null)} className="mac-btn flex-1 py-2.5 text-xs font-semibold">Cerrar</button>
-                              <button onClick={() => window.location.assign(linkDiagnostic.fullUrl)} className="mac-btn-primary flex-1 py-2.5 text-xs font-semibold">Abrir enlace igualmente</button>
-                          </div>
-                      </div>
                   </div>
               )}
 
@@ -6397,30 +6669,105 @@
                                   const isCompatibleScxMix = (activeBrand === 'SCX_CLASSIC' && k === 'SCX_ANALOG') || (activeBrand === 'SCX_ANALOG' && k === 'SCX_CLASSIC');
                                   const isCompatible = isCompatibleNincoScx || isCompatibleScxAdv || isCompatibleNincoSuk || isCompatibleScxMix || (SCX_GROUP.includes(activeBrand) && SCX_GROUP.includes(k));
                                   
+                                  const doBrandChange = () => {
+                                      setActiveBrand(k); 
+                                      if (!isCompatible) {
+                                          setHistory([[]]); setHistoryStep(0); setSelectedPieceIds([]); 
+                                      }
+                                  };
+
                                   if (pieces.length > 0 && !isCompatible) {
-                                      if (!window.confirm("¿Cambiar de marca? Se borrará el circuito actual.")) return;
+                                      showAppAlert('Cambiar de marca', '¿Cambiar de marca? Se borrará el circuito actual.', doBrandChange);
+                                      return;
                                   }
-                                  setActiveBrand(k); 
-                                  if (!isCompatible) {
-                                      setHistory([[]]); setHistoryStep(0); setSelectedPieceIds([]); 
-                                  }
+                                  doBrandChange();
                               }} className={`text-[11px] font-semibold px-3.5 py-1.5 rounded-full uppercase tracking-wider transition-all shrink-0 border ${activeBrand === k ? 'bg-white text-black border-white shadow-sm' : 'bg-white/5 border-white/10 text-gray-400 hover:text-white hover:bg-white/10'}`}>{TRACK_DEFINITIONS[k].name}</button>
                           ))}
                       </div>
                   </div>
-                  <div className="mac-subbar flex items-center overflow-x-auto hide-scrollbar px-4 py-1.5 gap-2"> 
-                      {categories.map(cat => ( <button key={cat} onClick={() => setActiveCategory(cat)} className={`px-4 py-1.5 text-xs font-semibold rounded-lg uppercase shrink-0 transition-all duration-200 border ${safeActiveCategory === cat ? 'bg-[#0A84FF] text-white border-[#0A84FF] shadow-sm' : 'bg-transparent border-transparent text-gray-400 hover:text-white hover:bg-white/5'}`}> {t.cat[cat] || cat} </button> ))} 
+                  <div className="mac-subbar flex items-center justify-between overflow-x-auto hide-scrollbar px-4 py-1.5 gap-2"> 
+                      <div className="flex items-center gap-2 shrink-0">
+                          {categories.map(cat => ( <button key={cat} onClick={() => setActiveCategory(cat)} className={`px-4 py-1.5 text-xs font-semibold rounded-lg uppercase shrink-0 transition-all duration-200 border ${safeActiveCategory === cat ? 'bg-[#0A84FF] text-white border-[#0A84FF] shadow-sm' : 'bg-transparent border-transparent text-gray-400 hover:text-white hover:bg-white/5'}`}> {t.cat[cat] || cat} </button> ))} 
+                      </div>
+                      <button
+                          type="button"
+                          onClick={togglePieceBarMode}
+                          title={lang === 'en' ? 'Switch between drawn tracks and text names' : 'Alternar entre pistas dibujadas y nombres'}
+                          className="mac-btn shrink-0 flex items-center gap-1.5 px-3 py-1 text-[10px] font-semibold uppercase tracking-wider"
+                      >
+                          <Eye size={13} className={pieceBarMode === 'visual' ? 'text-[#0A84FF]' : 'text-gray-400'}/>
+                          <span>{pieceBarMode === 'visual' ? (lang === 'en' ? 'VISUAL' : 'DIBUJOS') : (lang === 'en' ? 'NAMES' : 'NOMBRES')}</span>
+                      </button>
                   </div>
-                  <div className={`h-20 flex items-center overflow-x-auto px-4 gap-2.5 bg-[#1c1c1e]/90 border-t transition-colors ${selectedPieceIds.length > 0 ? 'border-[#0A84FF]' : 'border-white/10'}`}> 
+                  <div className={`${pieceBarMode === 'visual' ? 'h-[88px]' : 'h-20'} flex items-center overflow-x-auto px-4 gap-2.5 bg-[#1c1c1e]/90 border-t transition-all ${selectedPieceIds.length > 0 ? 'border-[#0A84FF]' : 'border-white/10'}`}> 
                       {currentItems.map(p => {
                           const pBrandDef = TRACK_DEFINITIONS[p.brandKey || activeBrand];
                           const isAdapter = p.subtype && p.subtype.includes('adapter');
                           const pNeonClass = isAdapter ? `btn-neon-adapter ${pBrandDef.uiClass}` : pBrandDef.uiClass;
                           const pStyle = isAdapter ? { '--adapter-color': pBrandDef.neonColor, '--adapter-color-dim': pBrandDef.neonColor + '66' } : {};
+                          const isDirectional = p.type === 'curve' || ['y_merge_in', 'y_merge_out', 'single_lane_s'].includes(p.subtype);
+                          const specLabel = getPieceCompactSpec(p);
+                          const isWidePiece = p.subtype === 'full_chicane' || p.subtype === 'digital_full_chicane' || (p.length && p.length >= 60);
                           
+                          if (pieceBarMode === 'visual') {
+                              return (
+                                  <div key={p.id} className="shrink-0" title={`${tp(p.label)} (${pBrandDef.name})`}> 
+                                      {isDirectional ? ( 
+                                          <div style={pStyle} className={`flex flex-col border rounded-lg overflow-hidden transition-all duration-200 ${selectedPieceIds.length > 0 ? 'border-cyan-400/80 border-dashed text-cyan-300 bg-cyan-950/30 shadow-[0_0_10px_rgba(6,182,212,0.3)]' : pNeonClass}`}> 
+                                              <div className="flex divide-x divide-white/15 bg-black/40">
+                                                  <button
+                                                      type="button"
+                                                      onClick={() => addPiece(p, 'left')}
+                                                      title={`${tp(p.label)} · ${t.piece.left}`}
+                                                      className="p-1 hover:bg-white/15 active:scale-95 transition-all flex flex-col items-center gap-0.5 relative group"
+                                                  >
+                                                      <TrackPieceThumb piece={p} brandKey={p.brandKey || activeBrand} direction="left" width={58} height={48} />
+                                                      <span className="text-[8px] font-bold leading-none opacity-80 group-hover:opacity-100">{t.piece.left}</span>
+                                                  </button>
+                                                  <button
+                                                      type="button"
+                                                      onClick={() => addPiece(p, 'right')}
+                                                      title={`${tp(p.label)} · ${t.piece.right}`}
+                                                      className="p-1 hover:bg-white/15 active:scale-95 transition-all flex flex-col items-center gap-0.5 relative group"
+                                                  >
+                                                      <TrackPieceThumb piece={p} brandKey={p.brandKey || activeBrand} direction="right" width={58} height={48} />
+                                                      <span className="text-[8px] font-bold leading-none opacity-80 group-hover:opacity-100">{t.piece.right}</span>
+                                                  </button>
+                                              </div>
+                                              {specLabel && (
+                                                  <div className="bg-black/65 px-1.5 py-0.5 text-[9px] font-bold text-center tracking-wide border-t border-white/10 leading-none truncate">
+                                                      {specLabel}
+                                                  </div>
+                                              )}
+                                          </div> 
+                                      ) : ( 
+                                          <button
+                                              type="button"
+                                              onClick={() => addPiece(p)}
+                                              style={pStyle}
+                                              title={`${tp(p.label)} (${pBrandDef.name})`}
+                                              className={`flex flex-col items-center p-1 border rounded-lg active:scale-95 transition-all duration-200 overflow-hidden ${selectedPieceIds.length > 0 ? 'border-cyan-400/80 border-dashed text-cyan-300 bg-cyan-950/30 hover:bg-cyan-900/50 shadow-[0_0_10px_rgba(6,182,212,0.3)]' : `${pNeonClass} bg-black/40 hover:bg-white/10`}`}
+                                          >
+                                              <div className="relative">
+                                                  <TrackPieceThumb piece={p} brandKey={p.brandKey || activeBrand} direction="left" width={isWidePiece ? 112 : 88} height={52} />
+                                                  {p.cat === 'Digital' && (
+                                                      <span className="absolute top-1 right-1 w-4 h-4 rounded-full bg-black/75 flex items-center justify-center text-[#0A84FF]">
+                                                          <Zap size={10} className="fill-current"/>
+                                                      </span>
+                                                  )}
+                                              </div>
+                                              {specLabel && (
+                                                  <span className="mt-1 text-[9px] font-bold leading-none tracking-wide opacity-90">{specLabel}</span>
+                                              )}
+                                          </button> 
+                                      )} 
+                                  </div>
+                              );
+                          }
+
                           return (
                               <div key={p.id} className="shrink-0"> 
-                                  {p.type === 'curve' || ['y_merge_in', 'y_merge_out', 'single_lane_s'].includes(p.subtype) ? ( 
+                                  {isDirectional ? ( 
                                       <div style={pStyle} className={`flex flex-col border rounded-lg overflow-hidden w-32 transition-all duration-300 ${selectedPieceIds.length > 0 ? 'border-cyan-400/80 border-dashed text-cyan-300 bg-cyan-950/30 hover:bg-cyan-900/50 shadow-[0_0_10px_rgba(6,182,212,0.3)]' : pNeonClass}`}> 
                                           <div className="bg-black/40 px-2 py-1 text-[10px] font-bold text-center border-b border-inherit">{tp(p.label)}</div> 
                                           <div className="flex divide-x divide-inherit">
